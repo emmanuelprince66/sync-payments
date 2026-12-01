@@ -1,5 +1,5 @@
 import { ArrowLeft, CheckCircle2, Loader2, Plus, ShieldCheck, Split, X } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { KitEmpty, KitMoneyField } from '@/components/ui/KitExtras'
 import { KitField, KitSelect } from '@/components/ui/KitForm'
 import { Modal, ModalTitle } from '@/components/ui/Modal'
@@ -41,24 +41,41 @@ function ErrorNote({ children }: { children: ReactNode }) {
 /** One payout split across categories: one bank transfer and one fee for the total, one entry per line. */
 function SplitLines({ flow }: { flow: TransferFlow }) {
   const { symbol } = useBusinessCurrency()
+  const [openLines, setOpenLines] = useState<string[]>([])
+  const previousLineIds = useRef<string[]>([])
+  useEffect(() => {
+    const ids = flow.split.rows.map(row => row.id)
+    const added = ids.filter(id => !previousLineIds.current.includes(id))
+    setOpenLines(current => {
+      if (previousLineIds.current.length === 0 && ids.length > 0) return [ids[0]]
+      if (added.length > 0) return added
+      const remaining = current.filter(id => ids.includes(id))
+      return remaining.length === current.length ? current : remaining
+    })
+    previousLineIds.current = ids
+  }, [flow.split.rows])
   return <div className="flex flex-col gap-3 rounded-xl border border-border p-4">
     <div className="flex items-center justify-between gap-3">
-      <p className="text-[10px] font-extrabold">Split across categories</p>
-      <button type="button" onClick={flow.split.toggle} className="text-[11px] font-extrabold text-muted-foreground hover:text-foreground">Use one category</button>
+      <p className="text-[10px] font-extrabold">{flow.entryType.value === 'PURCHASE' ? 'Purchase breakdown' : 'Expense breakdown'}</p>
+      <button type="button" onClick={flow.split.toggle} className="text-[11px] font-extrabold text-muted-foreground hover:text-foreground">Use a single {flow.entryType.value === 'PURCHASE' ? 'purchase' : 'expense'}</button>
     </div>
     {flow.split.rows.map((row, index) => <div key={row.id} className="flex flex-col gap-3 border-t border-border pt-3 first:border-0 first:pt-0">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">Line {index + 1}</p>
+      <div className="flex items-center gap-2">
+        <button type="button" aria-expanded={openLines.includes(row.id)} onClick={() => setOpenLines(current => current.includes(row.id) ? current.filter(id => id !== row.id) : [...current, row.id])} className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left">
+          <span className="flex min-w-0 flex-col"><span className="truncate text-[11px] font-extrabold text-foreground">{row.name.trim() || `${flow.entryType.value === 'PURCHASE' ? 'Purchase' : 'Expense'} ${index + 1}`}</span><span className="truncate text-[10px] font-normal text-muted-foreground">{flow.split.summary[index]?.category ?? 'Category'}{Number(row.amount) > 0 ? ` · ${flow.split.summary[index]?.amount ?? ''}` : ''}</span></span>
+        </button>
         {flow.split.canRemove && <button type="button" aria-label={`Remove line ${index + 1}`} onClick={() => flow.split.remove(index)} className="grid h-7 w-7 place-items-center rounded-lg text-muted-foreground hover:bg-[#FFF0F0] hover:text-[#C72D34]"><X size={14}/></button>}
       </div>
-      <KitSelect label="Category" placeholder="Select a category..." options={flow.categories} error={flow.split.errors?.[index]?.categoryId?.message} {...flow.register(`items.${index}.categoryId`)}/>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
-        <KitField label="Description (Optional)" placeholder="e.g. Flour" {...flow.register(`items.${index}.name`)}/>
-        <KitMoneyField label={`Amount (${symbol})`} symbol={symbol} error={flow.split.errors?.[index]?.amount?.message} {...flow.register(`items.${index}.amount`)}/>
-      </div>
+      {openLines.includes(row.id) && <>
+        <KitSelect label={flow.entryType.value === 'PURCHASE' ? 'Purchase category' : 'Expense category'} placeholder="Select a category..." options={flow.categories} error={flow.split.errors?.[index]?.categoryId?.message} {...flow.register(`items.${index}.categoryId`)}/>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
+          <KitField label="Description (Optional)" placeholder={flow.entryType.value === 'PURCHASE' ? 'What did you purchase?' : 'What was the expense for?'} {...flow.register(`items.${index}.name`)}/>
+          <KitMoneyField label={`Amount (${symbol})`} symbol={symbol} error={flow.split.errors?.[index]?.amount?.message} {...flow.register(`items.${index}.amount`)}/>
+        </div>
+      </>}
     </div>)}
     <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
-      <button type="button" onClick={flow.split.add} className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-secondary/50 px-3 py-2 text-[11px] font-extrabold text-brand hover:bg-accent"><Plus size={13}/>Add line</button>
+      <button type="button" onClick={flow.split.add} className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-secondary/50 px-3 py-2 text-[11px] font-extrabold text-brand hover:bg-accent"><Plus size={13}/>Add {flow.entryType.value === 'PURCHASE' ? 'purchase' : 'expense'}</button>
       <p className="text-xs font-extrabold">Total {flow.split.total}</p>
     </div>
     {flow.errors.amount?.message && <p className="text-[10px] font-bold text-[#C72D34]">{flow.errors.amount.message}</p>}

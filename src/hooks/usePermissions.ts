@@ -27,12 +27,15 @@ export const permissionsFor = (subject: AccessSubject) => {
     : canLogExpenses || canTransferExpenses || canApproveExpenses || subject.role === 'ACCOUNTANT')
   /** Payments (transfer, bulk): a wallet transfer, or a payout from an expense account. */
   const canOpenPayments = canWalletTransfer || canTransferExpenses
+  const canManageCampaigns = can('manageCampaigns')
+  const canOpenCampaigns = can('campaigns') || canManageCampaigns
 
   const pageAllowed = (path: string) => {
     const area = ruleForPath(path, PAGE_AREAS)
     if (!area) return true
     if (area === 'expensesPage') return canOpenExpenses
     if (area === 'paymentsPage') return canOpenPayments
+    if (area === 'campaignsPage') return canOpenCampaigns
     return can(area)
   }
 
@@ -61,6 +64,8 @@ export const permissionsFor = (subject: AccessSubject) => {
     canAddCustomers: can('addCustomers'),
     canEditCustomers: can('editCustomers'),
     canDeleteCustomers: can('deleteCustomers'),
+    canManageCampaigns,
+    canOpenCampaigns,
     canUseTerminals: can('terminals'),
     canRunPayroll: can('payroll'),
     canManageSetup: can('setup'),

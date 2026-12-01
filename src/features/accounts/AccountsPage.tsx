@@ -68,7 +68,7 @@ export default function AccountsPage() {
     </div>
 
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
-      <AccountCard account={page.card} loading={page.loading}/>
+      <AccountCard account={page.card} loading={page.loading} allowDownload/>
       <div className="min-w-0 rounded-[22px] border border-border bg-white p-6">
         <div className="flex items-center justify-between gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-accent text-brand"><Building2 size={18}/></div><span className="rounded-full bg-[#E8F7EF] px-2.5 py-1 text-[10px] font-extrabold text-[#187A42]">PAYOUT ACCOUNT</span></div>
         {page.payoutsLoading

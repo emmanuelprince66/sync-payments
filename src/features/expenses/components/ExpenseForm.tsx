@@ -5,7 +5,7 @@ import { KitField, KitFormDate, KitSelect } from '@/components/ui/KitForm'
 import { KitButton } from '@/components/ui/PaymentKit'
 import { useBusinessCurrency } from '@/hooks/useCurrencySymbol'
 import { cn } from '@/lib/cn'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ExpenseKindChooser, type ExpenseKind } from './ExpenseKindChooser'
 import { useExpenseForm } from '../hooks/useExpenseForm'
 import type { ExpenseDraft } from '../hooks/useExpensesPage'
@@ -55,6 +55,19 @@ export function ExpenseForm({ draft, editing, onClose, onDone, onWalletTransfer,
   const form = useExpenseForm({ draft, editing, onDone })
   const { symbol } = useBusinessCurrency()
   const several = form.lines.rows.length > 1
+  const [openLines, setOpenLines] = useState<string[]>([])
+  const previousLineIds = useRef<string[]>([])
+  useEffect(() => {
+    const ids = form.lines.rows.map(row => row.id)
+    const added = ids.filter(id => !previousLineIds.current.includes(id))
+    setOpenLines(current => {
+      if (previousLineIds.current.length === 0 && ids.length > 0) return [ids[0]]
+      if (added.length > 0) return added
+      const remaining = current.filter(id => ids.includes(id))
+      return remaining.length === current.length ? current : remaining
+    })
+    previousLineIds.current = ids
+  }, [form.lines.rows])
   // An invoice draft or an edit already knows what it is; a new entry starts at the three choices.
   const [kind, setKind] = useState<ExpenseKind | null>(editing || draft ? form.entryType.value as ExpenseKind : null)
   const pick = (next: ExpenseKind) => {
@@ -99,19 +112,29 @@ export function ExpenseForm({ draft, editing, onClose, onDone, onWalletTransfer,
           </div>}
 
         <div className="flex flex-col gap-3">
-          {form.lines.rows.map((row, index) => <div key={row.id} className={cn('flex flex-col gap-4', several && 'rounded-xl border border-border p-4')}>
-            {several && <div className="flex items-center justify-between gap-3">
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">Item {index + 1}</p>
-              <button type="button" aria-label={`Remove item ${index + 1}`} onClick={() => form.lines.remove(index)} className="grid h-7 w-7 place-items-center rounded-lg text-muted-foreground hover:bg-[#FFF0F0] hover:text-[#C72D34]"><X size={14}/></button>
-            </div>}
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
-              <KitField label={form.entryType.value === 'PURCHASE' ? 'Item or supplier' : 'Merchant or payee'} placeholder={form.entryType.value === 'PURCHASE' ? 'e.g. Flour, 20 bags' : 'e.g. Delta Air Lines'} error={form.errors.items?.[index]?.name?.message} {...form.register(`items.${index}.name`)}/>
-              <KitMoneyField label="Amount" symbol={symbol} error={form.errors.items?.[index]?.amount?.message} {...form.register(`items.${index}.amount`)}/>
+          {form.lines.rows.map((row, index) => {
+            const line = form.summary.lines[index]
+            const expanded = !several || openLines.includes(row.id)
+            const fields = <>
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
+                <KitField label={form.entryType.value === 'PURCHASE' ? 'Item or supplier' : 'Merchant or payee'} placeholder={form.entryType.value === 'PURCHASE' ? 'e.g. Flour, 20 bags' : 'e.g. Delta Air Lines'} error={form.errors.items?.[index]?.name?.message} {...form.register(`items.${index}.name`)}/>
+                <KitMoneyField label="Amount" symbol={symbol} error={form.errors.items?.[index]?.amount?.message} {...form.register(`items.${index}.amount`)}/>
+              </div>
+              <CategoryPicker form={form} index={index}/>
+            </>
+            return <div key={row.id} className={cn('flex flex-col gap-4', several && 'rounded-xl border border-border p-3')}>
+              {several && <div className="flex items-center gap-2">
+                <button type="button" aria-expanded={expanded} onClick={() => setOpenLines(current => current.includes(row.id) ? current.filter(id => id !== row.id) : [...current, row.id])} className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left">
+                  <span className="flex min-w-0 flex-col"><span className="truncate text-xs font-extrabold text-foreground">{line?.name || `${form.entryType.value === 'PURCHASE' ? 'Purchase' : 'Expense'} ${index + 1}`}</span>{line?.category && <span className="truncate text-[10px] font-normal text-muted-foreground">{line.category}</span>}</span>
+                  <span className="shrink-0 text-[11px] font-bold text-muted-foreground">{line?.amount}</span>
+                </button>
+                <button type="button" aria-label={`Remove ${form.entryType.value === 'PURCHASE' ? 'purchase' : 'expense'} ${index + 1}`} onClick={() => form.lines.remove(index)} className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-[#FFF0F0] hover:text-[#C72D34]"><X size={14}/></button>
+              </div>}
+              {expanded && <div className="flex flex-col gap-4">{fields}</div>}
             </div>
-            <CategoryPicker form={form} index={index}/>
-          </div>)}
+          })}
           {form.lines.canAdd && <div className="flex items-center justify-between gap-3">
-            <button type="button" onClick={form.lines.add} className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-secondary/50 px-3 py-2 text-[11px] font-extrabold text-brand hover:bg-accent"><Plus size={13}/>Add another item</button>
+            <button type="button" onClick={form.lines.add} className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-secondary/50 px-3 py-2 text-[11px] font-extrabold text-brand hover:bg-accent"><Plus size={13}/>Add another {form.entryType.value === 'PURCHASE' ? 'purchase' : 'expense'}</button>
             {several && <p className="text-xs font-extrabold">Total {form.lines.total}</p>}
           </div>}
         </div>

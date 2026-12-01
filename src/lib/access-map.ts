@@ -46,6 +46,10 @@ export const ACCESS = {
   editCustomers: { matrix: ['customers:edit'], roles: 'everyone' },
   deleteCustomers: { matrix: ['customers:delete'], roles: 'adminLike' },
 
+  // ─── Messaging campaigns ────────────────────────────────────────────────
+  campaigns: { matrix: ['campaigns:view'], roles: 'adminLike' },
+  manageCampaigns: { matrix: ['campaigns:create'], roles: 'adminLike' },
+
   // ─── Terminals (sink: Payment Terminal) ─────────────────────────────────
   /** sink /payment-terminal → sales:create (flag process_sales); roles OWNER / ADMIN-ATTENDANT / ATTENDANT. */
   terminals: { matrix: ['sales:create'], flag: 'process_sales', roles: ['OWNER', 'ADMIN-ATTENDANT', 'ATTENDANT'] },
@@ -64,11 +68,15 @@ export type AccessArea = keyof typeof ACCESS
  * Routes → the area that opens them. Most specific first: the first prefix that matches decides.
  * `expenses` and `payments` are worked out in usePermissions (any expense right / any transfer right).
  */
-export const PAGE_AREAS: readonly (readonly [string, AccessArea | 'expensesPage' | 'paymentsPage'])[] = [
+export const PAGE_AREAS: readonly (readonly [string, AccessArea | 'expensesPage' | 'paymentsPage' | 'campaignsPage'])[] = [
   ['/transactions', 'transactions'],
   ['/payments', 'paymentsPage'],
+  ['/campaigns/new', 'manageCampaigns'],
+  ['/campaigns/fund', 'manageCampaigns'],
+  ['/campaigns', 'campaignsPage'],
   ['/payouts', 'manageWallet'],
   ['/accounts', 'manageWallet'],
+  ['/developers', 'setup'],
   ['/expenses', 'expensesPage'],
   ['/approvals', 'expensesPage'],
   ['/invoices/new', 'createInvoices'],

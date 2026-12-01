@@ -24,12 +24,16 @@ export const paths = {
   payouts: '/payouts',
   terminals: '/terminals',
   accounts: '/accounts',
+  developers: '/developers',
   payroll: '/payroll',
   compliance: '/compliance',
   kyc: '/kyc',
   customers: '/customers',
   /** One customer's profile: `${paths.customers}/:customerId`. */
   customerDetail: '/customers/:customerId',
+  campaigns: '/campaigns',
+  campaignNew: '/campaigns/new',
+  campaignFund: '/campaigns/fund',
   storefront: '/storefront',
   bnpl: '/bnpl',
 } as const

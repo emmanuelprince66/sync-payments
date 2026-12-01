@@ -193,10 +193,15 @@ export function useTransferFlow({ bankId }: { bankId?: string } = {}) {
         form.setValue('split', true)
         form.setValue('items', [{ categoryId, name: '', amount }, { categoryId: '', name: '', amount: '' }])
       },
-      rows: lines.fields,
+      rows: lines.fields.map((field, index) => ({
+        ...field,
+        categoryId: items?.[index]?.categoryId ?? field.categoryId,
+        name: items?.[index]?.name ?? field.name,
+        amount: items?.[index]?.amount ?? field.amount,
+      })),
       add: () => lines.append({ categoryId: '', name: '', amount: '' }),
-      remove: (index: number) => { if (lines.fields.length > 2) lines.remove(index) },
-      canRemove: lines.fields.length > 2,
+      remove: (index: number) => { if (lines.fields.length > 1) lines.remove(index) },
+      canRemove: lines.fields.length > 1,
       total: money(splitTotal),
       errors: form.formState.errors.items,
       /** For the review step: each line with its category's name. */

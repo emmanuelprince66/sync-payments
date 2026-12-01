@@ -37,10 +37,10 @@ function DetailRow({ label, value, loading }: { label: string; value: string; lo
 
 const RowDivider = () => <div className="my-4 h-px bg-[#E0E0E0] sm:my-[22px]"/>
 
-type PayTransferCardProps = { bankName: string; accountNumber: string; accountName: string; loading: boolean }
+type PayTransferCardProps = { id?: string; bankName: string; accountNumber: string; accountName: string; loading: boolean }
 
-export function PayTransferCard({ bankName, accountNumber, accountName, loading }: PayTransferCardProps) {
-  return <div id={PAY_CARD_PRINT_ID} className="relative mx-auto w-full max-w-[595px] overflow-hidden rounded-[8px] border border-[#E5E5E5] bg-white [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
+export function PayTransferCard({ id = PAY_CARD_PRINT_ID, bankName, accountNumber, accountName, loading }: PayTransferCardProps) {
+  return <div id={id} className="relative mx-auto w-full max-w-[595px] overflow-hidden rounded-[8px] border border-[#E5E5E5] bg-white [print-color-adjust:exact] [-webkit-print-color-adjust:exact]">
     {/* Decorative curves: full bleed, behind the content. */}
     <Decor src={topGraySnake} className="left-0 top-0 h-auto w-full"/>
     <Decor src={bottomGraySnake} className="bottom-0 left-0 h-auto w-full"/>

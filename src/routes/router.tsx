@@ -6,9 +6,10 @@ import { GuestOnly, RequireAuth, RequireBusiness, RequirePage } from './guards'
 import { pages } from './pages'
 import { paths } from './paths'
 
-const { AuthPage, SelectBusinessPage, OverviewPage, TransactionsPage, /* BranchesPage, (switched off) */ PaymentsPage, ExpensesPage, InvoicesPage, CreateInvoicePage, /* ReconciliationPage, (switched off for now) */ PayoutsPage, TerminalsPage, AccountsPage, PayrollPage, CompliancePage, KycPage } = pages
+const { AuthPage, SelectBusinessPage, OverviewPage, TransactionsPage, /* BranchesPage, (switched off) */ PaymentsPage, ExpensesPage, InvoicesPage, CreateInvoicePage, /* ReconciliationPage, (switched off for now) */ PayoutsPage, TerminalsPage, AccountsPage, DevelopersPage, PayrollPage, CompliancePage, KycPage } = pages
 const { CustomersPage, CustomerDetailPage /* , StorefrontPage, BnplPage (switched off) */ } = pages
 const { InvoiceDetailPage } = pages
+const { CampaignsPage, CampaignNewPage, CampaignFundPage } = pages
 
 export const router = createBrowserRouter([
   {
@@ -49,11 +50,15 @@ export const router = createBrowserRouter([
           { path: paths.payouts, element: <PayoutsPage/> },
           { path: paths.terminals, element: <TerminalsPage/> },
           { path: paths.accounts, element: <AccountsPage/> },
+          { path: paths.developers, element: <DevelopersPage/> },
           { path: paths.payroll, element: <PayrollPage/> },
           { path: paths.compliance, element: <CompliancePage/> },
           { path: paths.kyc, element: <KycPage/> },
           { path: paths.customers, element: <CustomersPage/> },
           { path: paths.customerDetail, element: <CustomerDetailPage/> },
+          { path: paths.campaigns, element: <CampaignsPage/> },
+          { path: paths.campaignNew, element: <CampaignNewPage/> },
+          { path: paths.campaignFund, element: <CampaignFundPage/> },
           // Storefront is switched off for now: old links land on Overview. Restore with its nav item and page loader.
           // { path: paths.storefront, element: <StorefrontPage/> },
           { path: paths.storefront, element: <Navigate to={paths.overview} replace/> },
