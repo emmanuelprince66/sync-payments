@@ -1,4 +1,4 @@
-# Sync360 Payments
+# MyCliq Pay
 
 Accounts, transfers, terminals, expenses, approvals, invoices and payroll for a business.
 
