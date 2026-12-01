@@ -17,7 +17,7 @@ function DomainFlow({ currentDomain, onClose }: { currentDomain: string; onClose
   const flow = useCustomDomain(currentDomain, onClose)
 
   return <div className="p-6">
-    <p className="text-[11px] font-bold text-muted-foreground">{flow.step === 1 ? 'Step 1 of 2 · Enter the domain you own' : 'Step 2 of 2 · Point your domain to Sync360'}</p>
+    <p className="text-[11px] font-bold text-muted-foreground">{flow.step === 1 ? 'Step 1 of 2 · Enter the domain you own' : 'Step 2 of 2 · Point your domain to MyCliq Pay'}</p>
     <div className="mt-3 flex gap-2">{[1, 2].map(item => <span key={item} className={cn('h-1.5 flex-1 rounded-full', item <= flow.step ? 'bg-secondary' : 'bg-[#E7E8EA]')}/>)}</div>
 
     {flow.step === 1 ? <form className="mt-6" onSubmit={event => { event.preventDefault(); flow.continueToDns() }}>
@@ -34,7 +34,7 @@ function DomainFlow({ currentDomain, onClose }: { currentDomain: string; onClose
           <span className="flex min-w-0 items-center justify-between gap-2"><span className="truncate">{flow.dnsTarget}</span><button type="button" onClick={flow.copyTarget} aria-label="Copy CNAME target" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-brand hover:bg-accent">{flow.copied ? <Check size={15}/> : <Copy size={15}/>}</button></span>
         </div>
       </div>
-      <div className="mt-4 flex items-start gap-2 rounded-xl bg-[#F6F7F8] p-3 text-[10px] leading-4 text-muted-foreground"><Clock size={14} className="mt-0.5 shrink-0"/><span>DNS changes can take up to 48 hours. Your store keeps working on its Sync360 link until the domain is verified. If your provider doesn’t allow a CNAME on the root domain, use a subdomain instead.</span></div>
+      <div className="mt-4 flex items-start gap-2 rounded-xl bg-[#F6F7F8] p-3 text-[10px] leading-4 text-muted-foreground"><Clock size={14} className="mt-0.5 shrink-0"/><span>DNS changes can take up to 48 hours. Your store keeps working on its MyCliq Pay link until the domain is verified. If your provider doesn’t allow a CNAME on the root domain, use a subdomain instead.</span></div>
       <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><KitButton variant="secondary" onClick={flow.back}><ArrowLeft size={14}/> Back</KitButton><KitButton onClick={flow.submit} loading={flow.saving}><Check size={14}/> I’ve added the record</KitButton></div>
     </div>}
   </div>

@@ -37,7 +37,6 @@ export function useAccountsPage() {
   const { copied, copy } = useClipboard()
 
   const subAccount = useDisclosure()
-  const payoutBank = useDisclosure()
   const fund = useDisclosure()
   const [rulesOpen, setRulesOpen] = useState(() => params.get('action') === 'rules')
   // Which part of Account rules opens: the PIN, or the expense rules / approval rights Expenses links to.
@@ -122,7 +121,6 @@ export function useAccountsPage() {
     copied,
     copyNumber: () => { if (current?.accountNumber) void copy(current.accountNumber) },
     subAccount,
-    payoutBank,
     fund,
     rules: { open: rulesOpen, section: rulesSection, setSection: setRulesSection, show: () => { setRulesSection('pin'); setRulesOpen(true) }, close: () => setRulesOpen(false) },
     kycPrompt: { open: kycPrompt, close: () => setKycPrompt(false), verify: () => navigate(paths.kyc) },

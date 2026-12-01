@@ -41,7 +41,7 @@ export async function renderInvoicePdf(node: HTMLElement, title: string) {
   const canvas = await html2canvas(node, { scale: SCALE, backgroundColor: '#ffffff', useCORS: true, logging: false, imageTimeout: 15000, windowWidth: width })
 
   const pdf = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait', compress: true })
-  pdf.setProperties({ title, creator: 'Sync360 Payments' })
+  pdf.setProperties({ title, creator: 'MyCliq Pay' })
   const pageWidthPt = pdf.internal.pageSize.getWidth()
   const ptPerPx = pageWidthPt / width
   const pageHeightPx = pdf.internal.pageSize.getHeight() / ptPerPx

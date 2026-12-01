@@ -69,10 +69,10 @@ export function useInvoiceReminder(invoice: Invoice | undefined, pdf: InvoicePdf
       const result = await log('whatsapp')
       if (!result) return
       if (result.sendSucceeded) toast.success('Reminder sent on WhatsApp.')
-      else toast.info("WhatsApp opened with your message. Press send in WhatsApp: Sync360 can't send WhatsApp messages for you yet.", { duration: 7000 })
+      else toast.info("WhatsApp opened with your message. Press send in WhatsApp: MyCliq Pay can't send WhatsApp messages for you yet.", { duration: 7000 })
       setOpen(false)
     },
-    /** Sent by Sync360 with the public link. If it didn't go out, say so and offer the user's own email app. */
+    /** Sent by MyCliq Pay with the public link. If it didn't go out, say so and offer the user's own email app. */
     viaEmail: async () => {
       setNotice(null)
       const result = await log('email')
@@ -82,7 +82,7 @@ export function useInvoiceReminder(invoice: Invoice | undefined, pdf: InvoicePdf
         setOpen(false)
         return
       }
-      setNotice({ text: `Sync360 couldn't send the email${result.message ? `: ${result.message}` : ''}. The reminder was logged; you can send it from your own email app instead.`, emailFallback: true })
+      setNotice({ text: `MyCliq Pay couldn't send the email${result.message ? `: ${result.message}` : ''}. The reminder was logged; you can send it from your own email app instead.`, emailFallback: true })
     },
     openEmailApp: () => {
       const link = document.createElement('a')

@@ -4,9 +4,9 @@ import { KitField } from '@/components/ui/KitForm'
 import { KitButton } from '@/components/ui/PaymentKit'
 import type { InvoiceReminder } from '../hooks/useInvoiceReminder'
 
-/** Email goes from Sync360 with the invoice link; WhatsApp and Share go from the user's device. Every reminder is logged. */
+/** Email goes from MyCliq Pay with the invoice link; WhatsApp and Share go from the user's device. Every reminder is logged. */
 export function SendReminderModal({ model, invoiceNumber }: { model: InvoiceReminder; invoiceNumber: string }) {
-  return <KitModal open={model.open} onClose={model.close} title="Send reminder" description={`${invoiceNumber} · email is sent by Sync360 with the invoice link; WhatsApp opens on your device with the message ready.`} icon={<BellRing size={16}/>}
+  return <KitModal open={model.open} onClose={model.close} title="Send reminder" description={`${invoiceNumber} · email is sent by MyCliq Pay with the invoice link; WhatsApp opens on your device with the message ready.`} icon={<BellRing size={16}/>}
     footer={<>
       <KitButton variant="secondary" onClick={model.close}>Cancel</KitButton>
       {model.shareSupported && <KitButton variant="secondary" disabled={model.busy} loading={model.pending === 'share'} onClick={() => void model.viaShare()}><Share2 size={14}/> Share with PDF</KitButton>}
@@ -30,7 +30,7 @@ export function SendReminderModal({ model, invoiceNumber }: { model: InvoiceRemi
       {!model.hasLink && <p className="flex items-start gap-2 text-[10px] leading-4 text-muted-foreground"><Info size={13} className="mt-px shrink-0"/>This invoice has no public link yet, so the message points to the attached PDF.</p>}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <KitButton disabled={model.busy || !model.message.trim()} loading={model.pending === 'whatsapp'} onClick={() => void model.viaWhatsApp()} className="bg-[#1E854A] hover:bg-[#1E854A]"><MessageCircle size={14}/> Send on WhatsApp</KitButton>
-        <KitButton variant="secondary" disabled={model.busy || !model.email} loading={model.pending === 'email'} onClick={() => void model.viaEmail()}><Mail size={14}/> Email from Sync360</KitButton>
+        <KitButton variant="secondary" disabled={model.busy || !model.email} loading={model.pending === 'email'} onClick={() => void model.viaEmail()}><Mail size={14}/> Email from MyCliq Pay</KitButton>
       </div>
     </div>
   </KitModal>

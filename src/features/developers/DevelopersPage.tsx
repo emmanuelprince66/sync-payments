@@ -35,14 +35,14 @@ export default function DevelopersPage() {
     <KitPageHeader
       eyebrow="Developer workspace"
       title="Developers"
-      subtitle="Connect your business to Sync Pay with APIs and developer tools."
+      subtitle="Connect your business to MyCliq Pay with APIs and developer tools."
       badge={<ComingSoonBadge/>}
     />
 
     <section className="flex flex-col justify-between gap-5 rounded-2xl bg-[#292929] p-6 text-white sm:flex-row sm:items-center sm:p-8">
       <div className="min-w-0">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E8F2FF] px-2.5 py-1 text-[9px] font-extrabold text-[#1367D8]"><Code2 size={12}/> Developer workspace</span>
-        <h2 className="mt-3 text-2xl font-extrabold tracking-[-0.03em]">Build with Sync Pay</h2>
+        <h2 className="mt-3 text-2xl font-extrabold tracking-[-0.03em]">Build with MyCliq Pay</h2>
         <p className="mt-1 text-xs text-white/60">Everything you need to accept payments, verify customers, and create virtual accounts.</p>
       </div>
       <div className="flex w-fit shrink-0 items-center rounded-xl bg-black/20 p-1" aria-label="Environment">

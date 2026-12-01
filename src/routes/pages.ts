@@ -19,8 +19,8 @@ const loaders = {
   terminals: () => import('@/features/terminals/TerminalsPage'),
   accounts: () => import('@/features/accounts/AccountsPage'),
   developers: () => import('@/features/developers/DevelopersPage'),
-  // Payroll is coming soon: the real page (features/payroll/PayrollPage) is kept; swap it back in here at launch.
-  payroll: () => import('@/features/payroll/PayrollComingSoon'),
+  // Payroll is switched off for now; restore this loader at launch.
+  // payroll: () => import('@/features/payroll/PayrollComingSoon'),
   compliance: () => import('@/features/compliance/CompliancePage'),
   kyc: () => import('@/features/kyc/KycPage'),
   customers: () => import('@/features/customers/CustomersPage'),
@@ -48,7 +48,6 @@ export const pages = {
   TerminalsPage: lazy(loaders.terminals),
   AccountsPage: lazy(loaders.accounts),
   DevelopersPage: lazy(loaders.developers),
-  PayrollPage: lazy(loaders.payroll),
   CompliancePage: lazy(loaders.compliance),
   KycPage: lazy(loaders.kyc),
   CustomersPage: lazy(loaders.customers),

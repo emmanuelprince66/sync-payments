@@ -31,7 +31,7 @@ export function bnplEligibility({ walletLive, tier, accountType, corporateApprov
   accountType: AccountType | null
   corporateApproved: boolean
 }): { ready: boolean; reason: string | null } {
-  if (!walletLive) return { ready: false, reason: 'You must create and activate your Sync360 wallet before offering BNPL.' }
+  if (!walletLive) return { ready: false, reason: 'You must create and activate your MyCliq Pay wallet before offering BNPL.' }
 
   if (accountType === 'corporate' && ENFORCE_CORPORATE_APPROVAL) {
     return corporateApproved

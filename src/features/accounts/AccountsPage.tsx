@@ -6,7 +6,7 @@ import { CardSkeleton, ListSkeleton, Skeleton } from '@/components/ui/Skeleton'
 import { maskAccount } from '@/features/transactions/format'
 import { cn } from '@/lib/cn'
 import { AccountCard } from './components/AccountCard'
-import { FundModal, PayoutBankModal, SubAccountModal } from './components/AccountModals'
+import { FundModal, SubAccountModal } from './components/AccountModals'
 import { AccountRulesModal } from './components/AccountRulesModal'
 import { KycPromptModal } from './components/KycPromptModal'
 import { useAccountsPage } from './hooks/useAccountsPage'
@@ -50,7 +50,7 @@ export default function AccountsPage() {
               {flows.map(([label, value, Icon]) => <div key={label} className="min-w-0 border-l-2 border-border pl-4"><Icon size={14} className="text-brand"/><p className="mt-3 text-[9px] text-muted-foreground">{label}</p>{page.flows.loading ? <Skeleton className="mt-1 h-4 w-24"/> : <p className="mt-1 text-sm font-extrabold [overflow-wrap:anywhere]">{value}</p>}</div>)}
             </div>
             <div className="mt-8 flex flex-wrap gap-2 border-t border-border pt-5">
-              <KitButton onClick={page.transfer}><Send size={14}/> Make transfer</KitButton>
+              <KitButton onClick={page.transfer} className="px-5 py-3 text-sm"><Send size={16}/> Make transfer</KitButton>
               <KitButton variant="secondary" onClick={page.fund.open}><Plus size={14}/> Fund</KitButton>
               <KitButton variant="secondary" onClick={page.statement}><Download size={14}/> Statement</KitButton>
               <KitButton variant="secondary" onClick={page.rules.show}><Settings size={14}/> Account rules</KitButton>
@@ -80,7 +80,7 @@ export default function AccountsPage() {
               <span className="shrink-0 text-xs font-extrabold text-brand">Connected</span>
               {page.canManage && <button type="button" aria-label={`Remove ${payout.bankName}`} disabled={page.removing} onClick={() => page.removePayout(payout.id)} className="shrink-0 rounded-md p-1.5 text-[#C72D34] hover:bg-[#FFF0F0]"><Trash2 size={14}/></button>}
             </div>)}</div>}
-        {page.canManage && <KitButton variant="secondary" onClick={page.payoutBank.open} className="mt-4 w-full"><Plus size={14}/> Add payout account</KitButton>}
+        {/* Payout-account creation is switched off for now. */}
       </div>
     </div>
 
@@ -95,7 +95,6 @@ export default function AccountsPage() {
     </section>
 
     <SubAccountModal open={page.subAccount.isOpen} onClose={page.subAccount.close}/>
-    <PayoutBankModal open={page.payoutBank.isOpen} onClose={page.payoutBank.close}/>
     <FundModal page={page}/>
     <AccountRulesModal open={page.rules.open} section={page.rules.section} onSectionChange={page.rules.setSection} onClose={page.rules.close}/>
     <KycPromptModal open={page.kycPrompt.open} onClose={page.kycPrompt.close} onVerify={page.kycPrompt.verify}/>

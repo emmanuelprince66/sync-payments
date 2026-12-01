@@ -49,7 +49,7 @@ export function BnplCard({ active }: { active: boolean }) {
       <div className="flex flex-col gap-4">
         <div className="space-y-2 text-xs leading-5 text-muted-foreground">
           <p>Offer your customers the flexibility to Buy Now and Pay Later, both in-store and online.</p>
-          <p>With Sync360, you can connect your business to Akawopay and offer BNPL to eligible customers.</p>
+          <p>With MyCliq Pay, you can connect your business to Akawopay and offer BNPL to eligible customers.</p>
         </div>
         <div className="flex flex-col gap-2">
           <div className="flex items-start gap-2 rounded-xl bg-[#F6F7F8] p-3"><Store size={14} className="mt-0.5 shrink-0 text-muted-foreground"/><p className="text-[11px] leading-5 text-foreground/75"><span className="font-extrabold text-foreground">In-store:</span> Customers can choose BNPL when purchasing directly from your business.</p></div>

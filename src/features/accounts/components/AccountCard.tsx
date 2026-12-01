@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, Copy, Download, Landmark } from 'lucide-react'
+import { Check, Copy, Download, Eye, EyeOff, Landmark } from 'lucide-react'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useBusinessCurrency } from '@/hooks/useCurrencySymbol'
 import { useClipboard } from '@/hooks/useClipboard'
@@ -16,7 +16,9 @@ export function AccountCard({ account, loading, compact = false, allowDownload =
   const money = useFormatMoney()
   const { code } = useBusinessCurrency()
   const [stickerOpen, setStickerOpen] = useState(false)
+  const [numberVisible, setNumberVisible] = useState(false)
   const number = account?.accountNumber ?? ''
+  const maskedNumber = number.length >= 6 ? `${number.slice(0, 4)} * ${number.slice(-2)}` : number
 
   return <>
   <section className={cn('relative min-w-0 overflow-hidden hero-gradient text-white', compact ? 'rounded-2xl p-5' : 'rounded-[22px] p-6 md:p-7')}>
@@ -28,7 +30,12 @@ export function AccountCard({ account, loading, compact = false, allowDownload =
           <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-white/55"><Landmark size={13} className="shrink-0"/> {code} collection account</div>
           {loading
             ? <Skeleton className="mt-5 h-8 w-52 max-w-full bg-white/10"/>
-            : <div className={cn('font-extrabold tracking-[0.04em]', compact ? 'mt-4 text-xl' : 'mt-5 text-2xl md:text-[28px]')}>{number ? groupAccount(number) : 'No account yet'}</div>}
+            : <div className="mt-4 flex items-center gap-2">
+              <div className={cn('font-extrabold tracking-[0.04em]', compact ? 'text-xl' : 'text-2xl md:text-[28px]')}>{number ? (numberVisible ? groupAccount(number) : maskedNumber) : 'No account yet'}</div>
+              {number && <button type="button" aria-label={numberVisible ? 'Hide account number' : 'Reveal account number'} onClick={() => setNumberVisible(visible => !visible)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/10 text-white/70 transition hover:bg-white/15 hover:text-white">
+                {numberVisible ? <EyeOff size={14}/> : <Eye size={14}/>}
+              </button>}
+            </div>}
           <p className="mt-1.5 truncate text-xs text-white/55">{account ? `${account.bankName || 'Bank'} · ${account.accountName}` : 'Complete verification to open your account'}</p>
         </div>
         <span className="shrink-0 rounded-full border border-white/10 bg-white/10 px-3 py-1 text-[10px] font-extrabold text-[#FFD3A7]">{number ? 'ACTIVE' : 'PENDING'}</span>
@@ -36,7 +43,10 @@ export function AccountCard({ account, loading, compact = false, allowDownload =
       {!compact && <div className="mt-7 flex flex-wrap items-end justify-between gap-5 border-t border-white/10 pt-5">
         <div className="min-w-0">
           <p className="text-[10px] font-bold uppercase tracking-wider text-white/45">Available balance</p>
-          {loading ? <Skeleton className="mt-1 h-8 w-40 bg-white/10"/> : <p className="mt-1 text-2xl font-extrabold [overflow-wrap:anywhere]">{money(account?.balance ?? 0)}</p>}
+          {loading ? <Skeleton className="mt-1 h-8 w-40 bg-white/10"/> : <>
+            <p className="mt-1 text-2xl font-extrabold [overflow-wrap:anywhere]">{money(account?.balance ?? 0)}</p>
+            {(account?.balance ?? 0) < 10000 && <p className="mt-1 text-[9px] font-semibold text-white/45">Add money or share account to grow this balance.</p>}
+          </>}
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={!number} onClick={() => void copy(`${account?.accountName} · ${account?.bankName} · ${number}`)} className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-[11px] font-extrabold hover:bg-white/15 disabled:opacity-50">

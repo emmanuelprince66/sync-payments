@@ -15,7 +15,7 @@ export function PlanGateDialog() {
     <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#FFF8E1] text-[#8A6A12]"><Crown size={22}/></span>
     <h2 className="mt-4 text-lg font-extrabold text-[#1E1E1E]">{copy.title}</h2>
     <p className="mt-2 text-sm leading-6 text-[#6D7176]">{copy.message}</p>
-      <p className="mt-3 text-xs font-semibold text-[#8A6A12]">Plans are managed from your Sync360 account. The business owner can upgrade there.</p>
+      <p className="mt-3 text-xs font-semibold text-[#8A6A12]">Plans are managed from your MyCliq Pay account. The business owner can upgrade there.</p>
     <div className="mt-6 flex gap-2">
       <button type="button" onClick={close} className="h-11 flex-1 rounded-xl border border-[#E4E6E8] px-4 text-sm font-extrabold text-[#1E1E1E] hover:bg-[#F6F7F8]">Not now</button>
 

@@ -34,7 +34,7 @@ export default function TerminalsPage() {
     {page.loading
       ? <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">{Array.from({ length: 2 }, (_, index) => <CardSkeleton key={index}/>)}</div>
       : page.terminals.length === 0
-        ? <section className="rounded-2xl border border-border bg-white"><KitEmpty icon={<MonitorSmartphone size={18}/>} title="No terminals yet" note="Sync360 assigns terminals to your business. Once one is assigned, its collections show up here." action={<KitButton onClick={page.addInfo.open}><Plus size={14}/> Request a terminal</KitButton>}/></section>
+        ? <section className="rounded-2xl border border-border bg-white"><KitEmpty icon={<MonitorSmartphone size={18}/>} title="No terminals yet" note="MyCliq Pay assigns terminals to your business. Once one is assigned, its collections show up here." action={<KitButton onClick={page.addInfo.open}><Plus size={14}/> Request a terminal</KitButton>}/></section>
         : <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">{page.terminals.map((terminal, index) => <button key={terminal.id} type="button" onClick={() => page.selectTerminal(terminal.terminalId)} aria-pressed={terminal.selected} className={cn('min-w-0 rounded-2xl border bg-white p-5 text-left transition hover:-translate-y-0.5 hover:shadow-lg', terminal.selected ? 'border-secondary' : 'border-border')}>
           <span className="flex items-start">
             <span className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-2xl', index % 2 ? 'bg-primary text-white' : 'bg-accent text-brand')}><MonitorSmartphone size={20}/></span>
@@ -55,7 +55,7 @@ export default function TerminalsPage() {
       open={page.addInfo.isOpen}
       onClose={page.addInfo.close}
       title="Add a terminal"
-      description="Terminals are assigned to your business by the Sync360 team."
+      description="Terminals are assigned to your business by the MyCliq Pay team."
       icon={<MonitorSmartphone size={16}/>}
       panelClassName="max-w-md"
       footer={<><KitButton variant="secondary" onClick={page.addInfo.close}>Close</KitButton><a href="mailto:support@sync360.africa?subject=Terminal%20request" className="inline-flex items-center justify-center gap-2 rounded-lg bg-secondary px-4 py-2.5 text-xs font-extrabold text-secondary-foreground hover:bg-[#E86F00]"><Mail size={14}/> Email support</a></>}

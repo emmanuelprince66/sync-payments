@@ -71,7 +71,7 @@ export function InvoiceHeaderFields({ model }: { model: InvoiceFormModel }) {
     <DateField model={model} name="dueDate" label="Due date" placeholder="Select a date"/>
 
     <HeaderField label="Invoice number">
-      <div className={cn('flex items-center gap-2.5', boxClass, 'bg-white')} title="Assigned by Sync360 when the invoice is saved">
+      <div className={cn('flex items-center gap-2.5', boxClass, 'bg-white')} title="Assigned by MyCliq Pay when the invoice is saved">
         <Hash size={15} className="shrink-0 text-foreground/70"/>
         <span className="min-w-0 flex-1 truncate font-mono">{model.number.value || (model.number.loading ? 'Loading…' : 'Assigned on save')}</span>
         {!model.editing && <span className="shrink-0 text-[9px] font-extrabold uppercase tracking-[.08em] text-muted-foreground">Next</span>}

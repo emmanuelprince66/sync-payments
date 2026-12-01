@@ -25,7 +25,7 @@ export function useAuthStage() {
   else if (stage === 'otp' && authenticated) redirectTo = paths.signupBusiness
 
   const resolved = stage ?? 'access'
-  const heading = resolved === 'access' ? (mode === 'login' ? 'Sign in to Sync360 Payments' : 'Start accepting payments') : headings[resolved]
+  const heading = resolved === 'access' ? (mode === 'login' ? 'Sign in to MyCliq Pay' : 'Start accepting payments') : headings[resolved]
   const setupStep = SETUP_STAGES.indexOf(resolved)
   // Small orange label above the heading (design's .auth-heading > span).
   const eyebrow = resolved === 'access' ? (mode === 'login' ? 'Welcome back' : 'Create your merchant account') : `Account setup · Step ${setupStep + 1} of 3`

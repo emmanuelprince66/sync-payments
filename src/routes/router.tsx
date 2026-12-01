@@ -6,7 +6,7 @@ import { GuestOnly, RequireAuth, RequireBusiness, RequirePage } from './guards'
 import { pages } from './pages'
 import { paths } from './paths'
 
-const { AuthPage, SelectBusinessPage, OverviewPage, TransactionsPage, /* BranchesPage, (switched off) */ PaymentsPage, ExpensesPage, InvoicesPage, CreateInvoicePage, /* ReconciliationPage, (switched off for now) */ PayoutsPage, TerminalsPage, AccountsPage, DevelopersPage, PayrollPage, CompliancePage, KycPage } = pages
+const { AuthPage, SelectBusinessPage, OverviewPage, TransactionsPage, /* BranchesPage, (switched off) */ PaymentsPage, ExpensesPage, InvoicesPage, CreateInvoicePage, /* ReconciliationPage, (switched off for now) */ PayoutsPage, TerminalsPage, AccountsPage, DevelopersPage, /* PayrollPage, (switched off) */ CompliancePage, KycPage } = pages
 const { CustomersPage, CustomerDetailPage /* , StorefrontPage, BnplPage (switched off) */ } = pages
 const { InvoiceDetailPage } = pages
 const { CampaignsPage, CampaignNewPage, CampaignFundPage } = pages
@@ -51,7 +51,8 @@ export const router = createBrowserRouter([
           { path: paths.terminals, element: <TerminalsPage/> },
           { path: paths.accounts, element: <AccountsPage/> },
           { path: paths.developers, element: <DevelopersPage/> },
-          { path: paths.payroll, element: <PayrollPage/> },
+          // Payroll is switched off for now: old links land on Overview.
+          { path: paths.payroll, element: <Navigate to={paths.overview} replace/> },
           { path: paths.compliance, element: <CompliancePage/> },
           { path: paths.kyc, element: <KycPage/> },
           { path: paths.customers, element: <CustomersPage/> },

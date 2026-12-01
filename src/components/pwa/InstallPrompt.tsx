@@ -31,7 +31,7 @@ const CheckIcon = () => <svg {...svg} width={12} height={12} strokeWidth={3}><pa
 const BENEFITS = ['Opens in one tap from your home screen', 'Full screen, like any app', 'Free, no app store needed']
 
 /**
- * "Get the Sync Pay app": a bottom sheet over a dimmed page (same as Sync Card's). It opens on its own a few
+ * "Get the MyCliq Pay app": a bottom sheet over a dimmed page. It opens on its own a few
  * seconds in, only while no other dialog is open, and whenever the Install app button is tapped. Chrome/Edge
  * (Android, desktop) get a big Install button; iPhone/iPad Safari get the Share → Add to Home Screen steps.
  * Never shown once installed; "Not now" keeps it away for 3 days. Mounted once in main.tsx.
@@ -88,7 +88,7 @@ export function InstallPrompt() {
         <img src="/icons/icon-192.png" alt="" width={64} height={64} className="h-16 w-16 shrink-0 rounded-[18px] border border-black/10 shadow-sm"/>
         <div className="min-w-0">
           <p className="text-[10px] font-extrabold uppercase tracking-[.14em] text-black/45">Free app</p>
-          <h2 id="install-title" className="mt-0.5 text-xl font-black leading-tight tracking-[-.02em] text-[#242424]">Get the Sync Pay app</h2>
+          <h2 id="install-title" className="mt-0.5 text-xl font-black leading-tight tracking-[-.02em] text-[#242424]">Get the MyCliq Pay app</h2>
         </div>
       </div>
 
@@ -104,8 +104,8 @@ export function InstallPrompt() {
           </button>
         </>
         : <>
-          {manual && <ManualIntro kind={manual} appName="Sync Pay"/>}
-          {manual && <ManualSteps kind={manual} appName="Sync Pay" dark="#242424" bg="#F8FAF8" numberColour="#FFFFFF"/>}
+          {manual && <ManualIntro kind={manual} appName="MyCliq Pay"/>}
+          {manual && <ManualSteps kind={manual} appName="MyCliq Pay" dark="#242424" bg="#F8FAF8" numberColour="#FFFFFF"/>}
           <button ref={primary} type="button" onClick={notNow} className="mt-5 flex h-[52px] w-full items-center justify-center rounded-full bg-[#242424] text-[15px] font-black text-white transition hover:opacity-90 active:scale-[.98]">Got it</button>
         </>}
       <button type="button" onClick={notNow} className="mt-2 h-10 w-full rounded-full text-[13px] font-extrabold text-black/55 hover:text-black">Not now</button>

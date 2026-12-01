@@ -209,7 +209,7 @@ export const resolveKycBank = (banks: BusinessBank[], selectedBankId: string | n
 
 const mock: { account: UnknownRecord; corporate: UnknownRecord | null } = {
   // Part-way through, so sample mode shows the rail, the next tier and the corporate upgrade.
-  account: { nin: 'on-file', tier: 'TIER 1', pin: true, account_type: 'INDIVIDUAL', wallet_details: { account_type: 'INDIVIDUAL', account_name: 'Sync360-General operating', account_number: '0048921067', bank_name: 'VFD Microfinance Bank' } },
+  account: { nin: 'on-file', tier: 'TIER 1', pin: true, account_type: 'INDIVIDUAL', wallet_details: { account_type: 'INDIVIDUAL', account_name: 'MyCliq Pay-General operating', account_number: '0048921067', bank_name: 'VFD Microfinance Bank' } },
   corporate: null,
 }
 
@@ -245,7 +245,7 @@ const createAccount = async (body: CreateAccountInput): Promise<{ url: string | 
       ...identity,
       tier: 'TIER 1',
       account_type: body.type,
-      wallet_details: { account_type: body.type, account_name: `Sync360-${String(body.first_name ?? body.business_name ?? 'Merchant')}`, account_number: '1028459731', bank_name: 'VFD Microfinance Bank' },
+      wallet_details: { account_type: body.type, account_name: `MyCliq Pay-${String(body.first_name ?? body.business_name ?? 'Merchant')}`, account_number: '1028459731', bank_name: 'VFD Microfinance Bank' },
     }
     return mockDelay({ url: null }, 700)
   }

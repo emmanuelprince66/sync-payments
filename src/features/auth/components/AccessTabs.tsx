@@ -2,7 +2,7 @@ import { Icon } from '@/components/ui/Icon'
 import type { AccessMode } from '../constants'
 import { useAccessTabs } from '../hooks/useAccessTabs'
 
-/** Divider + "New to Sync360 Payments? Create an account" switch link (design's .auth-divider / .auth-switch). */
+/** Divider + "New to MyCliq Pay? Create an account" switch link (design's .auth-divider / .auth-switch). */
 export function AccessSwitch({ mode }: { mode: AccessMode }) {
   const { onChange } = useAccessTabs()
   return <>
@@ -10,7 +10,7 @@ export function AccessSwitch({ mode }: { mode: AccessMode }) {
       <span className="px-2.5">Secure merchant access</span>
     </div>
     <p className="text-center text-[10px] text-[#6D7176]">
-      {mode === 'login' ? 'New to Sync360 Payments?' : 'Already have an account?'}
+      {mode === 'login' ? 'New to MyCliq Pay?' : 'Already have an account?'}
       <button type="button" onClick={() => onChange(mode === 'login' ? 'signup' : 'login')} className="ml-1 text-[10px] font-extrabold text-[#FF7F00] hover:underline">
         {mode === 'login' ? 'Create an account' : 'Sign in'}
       </button>
@@ -20,7 +20,7 @@ export function AccessSwitch({ mode }: { mode: AccessMode }) {
 
 /** Terms line (design's .auth-consent), shown as text: there is no consent field in the API. */
 export function ConsentNote() {
-  return <p className="text-[9px] leading-4 text-[#6D7176]">By continuing, you agree to Sync360 Payments’s Terms of Service and Privacy Policy.</p>
+  return <p className="text-[9px] leading-4 text-[#6D7176]">By continuing, you agree to MyCliq Pay&apos;s Terms of Service and Privacy Policy.</p>
 }
 
 /** Design's .auth-security note. */

@@ -20,7 +20,7 @@ export default function OverviewPage() {
   return <KitPage>
     <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
       <div className="min-w-0"><p className="text-xs font-bold text-brand">{page.date}</p><h1 className="mt-1 text-2xl font-extrabold tracking-[-0.035em] text-foreground md:text-[28px]">{page.greeting}</h1><p className="mt-1 text-sm text-muted-foreground">Here is how your payments are moving.</p></div>
-      <div className="flex flex-wrap gap-2"><DateRangeFilter value={page.range.value} onChange={page.range.set} placeholder="All dates" className="w-full sm:w-auto"/>{page.can.viewTransactions && <KitButton variant="secondary" onClick={page.statement}><Download size={14}/> Statement</KitButton>}{page.can.transfer && <KitButton onClick={page.transfer.open}><Send size={14}/> Transfer</KitButton>}</div>
+      <div className="flex flex-wrap gap-2"><DateRangeFilter value={page.range.value} onChange={page.range.set} placeholder="All dates" className="w-full sm:w-auto"/>{page.can.viewTransactions && <KitButton variant="secondary" onClick={page.statement}><Download size={14}/> Statement</KitButton>}{page.can.transfer && <KitButton onClick={page.transfer.open} className="px-5 py-3 text-sm"><Send size={16}/> Transfer</KitButton>}</div>
     </div>
 
     {page.needsKyc && <button type="button" onClick={page.goToKyc} className="flex w-full items-center gap-3 rounded-xl border border-[#E7D7AE] bg-[#FFF9EC] p-4 text-left">

@@ -40,7 +40,7 @@ function Setup({ model }: { model: CreateExpenseAccountModel }) {
         : model.fundingOptions.length === 0
           ? <p className="rounded-xl bg-[#FFF7DF] px-3.5 py-3 text-[11px] leading-4 text-[#8F5F00]">No business bank account found. An expense account has to be funded from one, so open your main account first (Accounts › KYC).</p>
           : <KitSelect label="Fund from" placeholder="Select bank account" options={model.fundingOptions} value={model.fundFrom} onChange={event => model.setFundFrom(event.target.value)}/>}
-      <p className="mt-1.5 text-[10px] text-muted-foreground">An existing Sync360 business bank account.</p>
+      <p className="mt-1.5 text-[10px] text-muted-foreground">An existing MyCliq Pay business bank account.</p>
     </div>
     <div>
       <label htmlFor="expense-account-name" className="mb-1.5 block text-[10px] font-extrabold">Expense account name</label>

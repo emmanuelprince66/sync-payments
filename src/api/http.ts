@@ -14,7 +14,7 @@ export const isLive = () => env.authMode === 'api'
 /** Thrown when a live call needs the business id but none has resolved yet. */
 export class MissingBusinessError extends ApiError {
   constructor() {
-    super('No business found for this account. Create a business in Sync360 first.', 400, null)
+    super('No business found for this account. Create a business in MyCliq Pay first.', 400, null)
     this.name = 'MissingBusinessError'
   }
 }

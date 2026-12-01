@@ -52,7 +52,7 @@ export function PayTransferCard({ id = PAY_CARD_PRINT_ID, bankName, accountNumbe
 
     <div className="relative px-[14.5%] pb-[50px] pt-[62px] sm:pb-[89px] sm:pt-[110px]">
       {/* The logo asset carries ~28% transparent padding top and bottom; pulled back out. */}
-      <img src={logo} alt="Sync360" className="mx-auto -my-[19px] h-auto w-[142px] sm:-my-[34px] sm:w-[250px]"/>
+      <img src={logo} alt="MyCliq Pay" className="mx-auto -my-[19px] h-auto w-[142px] sm:-my-[34px] sm:w-[250px]"/>
 
       {/* A hair wider than the panel below, so it reaches back over the inset rather than wrapping. */}
       <h2 className="-mx-[30px] mt-[18px] whitespace-nowrap text-center text-[25px] font-extrabold uppercase leading-none tracking-tight text-[#329661] sm:-mx-[42px] sm:mt-[28px] sm:text-[44px]">Pay with transfer</h2>
@@ -67,7 +67,7 @@ export function PayTransferCard({ id = PAY_CARD_PRINT_ID, bankName, accountNumbe
         <DetailRow label="Account Name:" value={accountName} loading={loading}/>
       </div>
 
-      <p className="mt-[50px] text-center text-[11px] font-medium text-[#4A4A4A] sm:mt-[89px] sm:text-[13px]">Payment with the Sync360 App is a Breeze!</p>
+      <p className="mt-[50px] text-center text-[11px] font-medium text-[#4A4A4A] sm:mt-[89px] sm:text-[13px]">Payment with the MyCliq Pay App is a Breeze!</p>
       <div className="mx-auto mt-[10px] h-px w-[280px] max-w-full bg-[#E6E6E6] sm:mt-[14px]"/>
 
       <div className="mt-[10px] flex items-center justify-center gap-[10px] sm:mt-[14px] sm:gap-[12px]">

@@ -17,8 +17,8 @@ export default defineConfig(({ mode }) => {
         includeAssets: ['favicon.png', 'apple-touch-icon.png', 'brand/*.png'],
         manifest: {
           id: '/',
-          name: 'Sync Pay',
-          short_name: 'Sync Pay',
+          name: 'MyCliq Pay',
+          short_name: 'MyCliq Pay',
           description: 'Accounts, transfers, invoices and expenses in one dashboard.',
           start_url: '/',
           scope: '/',

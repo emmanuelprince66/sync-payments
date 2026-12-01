@@ -1,6 +1,6 @@
 // Hidden for now (restore with their nav items below): FileCheck2 (Reconciliation), Send (Payments), HandCoins (Pay later),
 // GitBranch (Branches), Store (Storefront).
-import { Code2, Contact, CreditCard, FileText, Landmark, LayoutDashboard, Megaphone, MonitorSmartphone, ReceiptText, ShieldCheck, UsersRound, type LucideIcon } from 'lucide-react'
+import { Code2, Contact, CreditCard, FileText, Landmark, LayoutDashboard, Megaphone, MonitorSmartphone, ReceiptText, ShieldCheck, type LucideIcon } from 'lucide-react'
 import { paths } from '@/routes/paths'
 
 export type NavId = 'overview' | 'transactions' | 'payments' | 'branches' | 'expenses' | 'invoices' | 'reconciliation' | 'terminals' | 'accounts' | 'developers' | 'payroll' | 'compliance' | 'customers' | 'campaigns' | 'storefront' | 'bnpl'
@@ -25,6 +25,7 @@ export const navItems: { id: NavId; label: string; icon: LucideIcon; to: string 
   // { id: 'storefront', label: 'Storefront', icon: Store, to: paths.storefront },
   // Pay later is switched off for now (route is commented out too).
   // { id: 'bnpl', label: 'Pay later', icon: HandCoins, to: paths.bnpl },
-  { id: 'payroll', label: 'Payroll', icon: UsersRound, to: paths.payroll },
+  // Payroll is switched off for now; restore with its route and page loader.
+  // { id: 'payroll', label: 'Payroll', icon: UsersRound, to: paths.payroll },
   { id: 'compliance', label: 'Compliance', icon: ShieldCheck, to: paths.compliance },
 ]

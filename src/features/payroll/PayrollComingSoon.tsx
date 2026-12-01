@@ -14,13 +14,13 @@ const PREVIEW = [
  */
 export default function PayrollComingSoon() {
   return <KitPage>
-    <KitPageHeader eyebrow="People operations" title="Payroll" subtitle="Pay your team straight from your Sync Pay wallet." badge={<span className="rounded-full bg-accent px-2.5 py-1 text-[10px] font-extrabold text-brand">Coming soon</span>}/>
+    <KitPageHeader eyebrow="People operations" title="Payroll" subtitle="Pay your team straight from your MyCliq Pay wallet." badge={<span className="rounded-full bg-accent px-2.5 py-1 text-[10px] font-extrabold text-brand">Coming soon</span>}/>
 
     <section className="overflow-hidden rounded-2xl border border-border bg-white">
       <div className="hero-gradient p-6 text-white sm:p-8">
         <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-white/55">Coming soon</p>
         <h2 className="mt-2 max-w-lg text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">Payroll is on its way.</h2>
-        <p className="mt-2 max-w-lg text-xs leading-5 text-white/65">We’re finishing payroll so you can pay salaries, handle deductions and send payslips without leaving Sync Pay. We’ll let you know as soon as it’s ready.</p>
+        <p className="mt-2 max-w-lg text-xs leading-5 text-white/65">We’re finishing payroll so you can pay salaries, handle deductions and send payslips without leaving MyCliq Pay. We’ll let you know as soon as it’s ready.</p>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-px bg-border sm:grid-cols-2">
         {PREVIEW.map(({ icon: Icon, title, text }) => <div key={title} className="flex gap-3 bg-white p-5">

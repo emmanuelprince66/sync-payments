@@ -18,7 +18,7 @@ export function AuthVisual() {
     </div>
     <div className="border-t border-[#444444] pt-[22px]">
       <p className="mb-[5px] max-w-[420px] text-[11px] text-[#D1D1D1]">“Every naira in and out — approved, tracked and reconciled.”</p>
-      <span className="text-[9px] text-[#8F8F8F]">Sync360 Payments</span>
+      <span className="text-[9px] text-[#8F8F8F]">MyCliq Pay</span>
     </div>
   </section>
 }

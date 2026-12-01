@@ -39,7 +39,7 @@ export function useKycPage() {
         : chosen.title
 
   const subhead = !chosen
-    ? 'CBN regulations require every Sync360 merchant to verify their identity before receiving settlements. Pick the account type that matches your business.'
+    ? 'CBN regulations require every MyCliq Pay merchant to verify their identity before receiving settlements. Pick the account type that matches your business.'
     : isUpgrading
       ? "Your individual verification stays as it is while we review the company's documents."
       : verification.hasStarted
