@@ -28,6 +28,9 @@ const loaders = {
   campaigns: () => import('@/features/campaigns/CampaignsPage'),
   campaignNew: () => import('@/features/campaigns/CampaignNewPage'),
   campaignFund: () => import('@/features/campaigns/CampaignFundPage'),
+  creatorHome: () => import('@/features/creator/CreatorHomePage'),
+  creatorProducts: () => import('@/features/creator/ProductsPage'),
+  affiliateHub: () => import('@/features/creator/AffiliateHubPage'),
   // storefront: () => import('@/features/storefront/StorefrontPage'),
   bnpl: () => import('@/features/bnpl/BnplPage'),
 }
@@ -55,6 +58,9 @@ export const pages = {
   CampaignsPage: lazy(loaders.campaigns),
   CampaignNewPage: lazy(loaders.campaignNew),
   CampaignFundPage: lazy(loaders.campaignFund),
+  CreatorHomePage: lazy(loaders.creatorHome),
+  CreatorProductsPage: lazy(loaders.creatorProducts),
+  AffiliateHubPage: lazy(loaders.affiliateHub),
   // StorefrontPage: lazy(loaders.storefront),
   BnplPage: lazy(loaders.bnpl),
 }

@@ -7,7 +7,7 @@ import { useDismiss } from '@/hooks/useDismiss'
 import { cn } from '@/lib/cn'
 import { paths } from '@/routes/paths'
 import { useMobileSidebar, useSidebar } from './hooks'
-import { navItems } from './nav'
+import { createSellItems, navItems } from './nav'
 
 type SidebarModel = ReturnType<typeof useSidebar>
 
@@ -76,7 +76,7 @@ export function Sidebar() {
     return <NavLink
       key={id}
       to={to}
-      end={to === paths.overview}
+      end={to === paths.overview || to === paths.creatorHome}
       onClick={close}
       className={({ isActive }) => cn(
         'relative flex w-full items-center gap-3 rounded-lg text-left text-[13px] font-semibold',
@@ -136,6 +136,10 @@ export function Sidebar() {
               </div>}
             </div>
           })}
+        </nav>
+        <p className="mb-2 mt-6 border-t border-[#3E3E3E] px-3 pt-5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#A9AAAC]">Create &amp; sell</p>
+        <nav className="flex flex-col gap-1" aria-label="Create and sell">
+          {createSellItems.map(item => renderNavLink(item))}
         </nav>
       </div>
 

@@ -10,6 +10,7 @@ const { AuthPage, SelectBusinessPage, OverviewPage, TransactionsPage, /* Branche
 const { CustomersPage, CustomerDetailPage /* , StorefrontPage, BnplPage (switched off) */ } = pages
 const { InvoiceDetailPage } = pages
 const { CampaignsPage, CampaignNewPage, CampaignFundPage } = pages
+const { CreatorHomePage, CreatorProductsPage, AffiliateHubPage } = pages
 
 export const router = createBrowserRouter([
   {
@@ -60,6 +61,9 @@ export const router = createBrowserRouter([
           { path: paths.campaigns, element: <CampaignsPage/> },
           { path: paths.campaignNew, element: <CampaignNewPage/> },
           { path: paths.campaignFund, element: <CampaignFundPage/> },
+          { path: paths.creatorHome, element: <CreatorHomePage/> },
+          { path: paths.creatorProducts, element: <CreatorProductsPage/> },
+          { path: paths.affiliateHub, element: <AffiliateHubPage/> },
           // Storefront is switched off for now: old links land on Overview. Restore with its nav item and page loader.
           // { path: paths.storefront, element: <StorefrontPage/> },
           { path: paths.storefront, element: <Navigate to={paths.overview} replace/> },

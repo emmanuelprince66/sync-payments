@@ -36,4 +36,8 @@ export const paths = {
   campaignFund: '/campaigns/fund',
   storefront: '/storefront',
   bnpl: '/bnpl',
+  /** Create & sell (sample data until the backend exists). */
+  creatorHome: '/creator',
+  creatorProducts: '/creator/products',
+  affiliateHub: '/creator/affiliate',
 } as const

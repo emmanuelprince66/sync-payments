@@ -1,9 +1,9 @@
 // Hidden for now (restore with their nav items below): FileCheck2 (Reconciliation), Send (Payments), HandCoins (Pay later),
 // GitBranch (Branches), Store (Storefront).
-import { Code2, Contact, CreditCard, FileText, Landmark, LayoutDashboard, Megaphone, MonitorSmartphone, ReceiptText, ShieldCheck, type LucideIcon } from 'lucide-react'
+import { BookOpen, Code2, Contact, CreditCard, FileText, Landmark, LayoutDashboard, Megaphone, MonitorSmartphone, ReceiptText, ShieldCheck, Sparkles, TrendingUp, type LucideIcon } from 'lucide-react'
 import { paths } from '@/routes/paths'
 
-export type NavId = 'overview' | 'transactions' | 'payments' | 'branches' | 'expenses' | 'invoices' | 'reconciliation' | 'terminals' | 'accounts' | 'developers' | 'payroll' | 'compliance' | 'customers' | 'campaigns' | 'storefront' | 'bnpl'
+export type NavId = 'overview' | 'transactions' | 'payments' | 'branches' | 'expenses' | 'invoices' | 'reconciliation' | 'terminals' | 'accounts' | 'developers' | 'payroll' | 'compliance' | 'customers' | 'campaigns' | 'storefront' | 'bnpl' | 'creatorHome' | 'creatorProducts' | 'affiliateHub'
 
 export const navItems: { id: NavId; label: string; icon: LucideIcon; to: string }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, to: paths.overview },
@@ -28,4 +28,11 @@ export const navItems: { id: NavId; label: string; icon: LucideIcon; to: string 
   // Payroll is switched off for now; restore with its route and page loader.
   // { id: 'payroll', label: 'Payroll', icon: UsersRound, to: paths.payroll },
   { id: 'compliance', label: 'Compliance', icon: ShieldCheck, to: paths.compliance },
+]
+
+/** The sidebar's "Create & sell" section (sample data until the backend exists). Audience isn't here: Campaigns covers it. */
+export const createSellItems: { id: NavId; label: string; icon: LucideIcon; to: string }[] = [
+  { id: 'creatorHome', label: 'Creator home', icon: Sparkles, to: paths.creatorHome },
+  { id: 'creatorProducts', label: 'Products & courses', icon: BookOpen, to: paths.creatorProducts },
+  { id: 'affiliateHub', label: 'Affiliate hub', icon: TrendingUp, to: paths.affiliateHub },
 ]

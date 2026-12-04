@@ -56,8 +56,8 @@ export default function InvoiceDetailPage() {
         subtitle={`For ${invoice.client || 'a customer'}${invoice.createdBy ? ` · created by ${invoice.createdBy}` : ''}`}
         badge={<><InvoiceStatusPill state={model.state}/>{invoice.viewed && model.state !== 'Paid' && <ViewedTag/>}</>}
         actions={<div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end">
+          {/* PDF download / share live on the Invoice PDF card, next to the invoice itself (not repeated here). */}
           <WorkflowButtons model={model}/>
-          <PdfButtons model={model} compact/>
         </div>}
       />
     </div>
@@ -82,8 +82,8 @@ export default function InvoiceDetailPage() {
         <InvoiceFactsCard invoice={invoice} overdue={model.state === 'Overdue'}/>
         {invoice.publicUrl && <InvoicePublicLinkCard link={model.actions.publicLink} viewed={invoice.viewed}/>}
         <InvoiceAmountCard invoice={invoice} balance={model.balance} paidPercent={model.paidPercent}/>
-        <InvoicePaymentsCard invoice={invoice} onReverse={model.canReverse ? model.actions.reversal.ask : undefined}
-          action={model.canRecordPayment ? <button type="button" onClick={model.payment.start} className="text-[11px] font-extrabold text-brand hover:underline">Record payment</button> : undefined}/>
+        {/* Record payment sits once, in the header. */}
+        <InvoicePaymentsCard invoice={invoice} onReverse={model.canReverse ? model.actions.reversal.ask : undefined}/>
         <InvoiceActivityCard invoice={invoice}/>
       </div>
       <section className="min-w-0 self-start overflow-hidden rounded-2xl border border-border bg-white xl:sticky xl:top-6">
