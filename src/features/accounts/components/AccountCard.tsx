@@ -30,10 +30,14 @@ export function AccountCard({ account, loading, compact = false, allowDownload =
           <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-white/55"><Landmark size={13} className="shrink-0"/> {code} collection account</div>
           {loading
             ? <Skeleton className="mt-5 h-8 w-52 max-w-full bg-white/10"/>
-            : <div className="mt-4 flex items-center gap-2">
+            : <div className="mt-4 flex flex-wrap items-center gap-2">
               <div className={cn('font-extrabold tracking-[0.04em]', compact ? 'text-xl' : 'text-2xl md:text-[28px]')}>{number ? (numberVisible ? groupAccount(number) : maskedNumber) : 'No account yet'}</div>
               {number && <button type="button" aria-label={numberVisible ? 'Hide account number' : 'Reveal account number'} onClick={() => setNumberVisible(visible => !visible)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/10 text-white/70 transition hover:bg-white/15 hover:text-white">
                 {numberVisible ? <EyeOff size={14}/> : <Eye size={14}/>}
+              </button>}
+              {number && <button type="button" onClick={() => void copy(`${account?.accountName} · ${account?.bankName} · ${number}`)} className="flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/10 px-2.5 text-[10px] font-extrabold text-white/80 transition hover:bg-white/15 hover:text-white">
+                {copied ? <Check size={13}/> : <Copy size={13}/>}
+                {copied ? 'Copied' : 'Copy details'}
               </button>}
             </div>}
           <p className="mt-1.5 truncate text-xs text-white/55">{account ? `${account.bankName || 'Bank'} · ${account.accountName}` : 'Complete verification to open your account'}</p>
@@ -49,9 +53,6 @@ export function AccountCard({ account, loading, compact = false, allowDownload =
           </>}
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={!number} onClick={() => void copy(`${account?.accountName} · ${account?.bankName} · ${number}`)} className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-[11px] font-extrabold hover:bg-white/15 disabled:opacity-50">
-            {copied ? <Check size={14}/> : <Copy size={14}/>}{copied ? 'Copied' : 'Copy details'}
-          </button>
           {allowDownload && <button type="button" disabled={!number} onClick={() => setStickerOpen(true)} className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-[11px] font-extrabold hover:bg-white/15 disabled:opacity-50">
             <Download size={14}/>Download sticker
           </button>}
