@@ -210,7 +210,7 @@ export const mockCreateInvoice = ({ input, client, logoUrl, by, status }: MockSa
 }
 
 export const mockUpdateInvoice = (id: string, save: MockSaveInput) => update(id, invoice => {
-  if (invoice.status !== 'Draft') throw new Error('Only draft invoices can be edited.')
+  if (invoice.status === 'Paid' || invoice.status === 'Void' || invoice.amountPaid > 0) throw new Error('This invoice has a payment recorded, so it can no longer be edited.')
   const client = save.client.name ? save.client : { name: invoice.client, email: invoice.clientEmail, phone: invoice.clientPhone }
   return settle({ ...invoice, ...fromInput(save.input, client, save.logoUrl || invoice.branding.logoUrl) })
 })

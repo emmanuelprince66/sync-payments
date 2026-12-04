@@ -3,7 +3,7 @@ import { ApiError, apiRequest } from '@/lib/api-client'
 import { requireBusinessId, useCurrentBusinessId } from './business'
 import { apiFormRequest, asRecord, at, isLive, listFrom, num, str, type UnknownRecord } from './http'
 import {
-  INVOICE_DESIGNS, roundMoney,
+  INVOICE_DESIGNS, roundMoney, statusRank,
   type CustomerInvoiceSummaries, type CustomerInvoiceSummary, type DocumentFlowItem, type Invoice, type InvoiceActivity, type InvoiceActivityType, type InvoiceClientSnapshot,
   type InvoiceDesign, type InvoiceInput, type InvoiceItem, type InvoiceItemInput, type InvoiceLineRecord, type InvoiceListParams, type InvoiceListResult, type InvoicePayment,
   type InvoicePaymentMethod, type InvoiceReminderChannel, type InvoiceReminderResult, type InvoiceStatus, type InvoiceSummary, type InvoiceTaxMode,
@@ -28,7 +28,7 @@ export * from './invoice-model'
  *  GET    invoices/business/{business_id}/saved-items/     [{ id, name, description, default_price, default_tax_rate, account_code, created_at }]
  *  POST   invoices/business/{business_id}/saved-items/     { name, description, default_price, default_tax_rate, account_code }; DELETE …/{item_id}/
  *  GET    invoices/{id}/                                   full detail
- *  PATCH  invoices/{id}/                                   any field (and `logo`, multipart) while DRAFT; afterwards only { status: APPROVED → SENT }
+ *  PATCH  invoices/{id}/                                   any field (and `logo`, multipart) while DRAFT, APPROVED or SENT with no payment (400 once paid); also { status: APPROVED → SENT }
  *  POST   invoices/{id}/payments/                          { amount, date, method, note }; DELETE …/payments/{payment_id}/ soft-reverses
  *  POST   invoices/{id}/reminders/                         { channel } → { channel, public_url, send_attempted, send_succeeded, send_message }
  *  GET    invoices/customers/{customer_id}/summary/        { total_paid, total_unpaid, overdue_amount, invoice_count }
@@ -407,15 +407,17 @@ type Step = 'Approved' | 'Sent'
 const patchStatus = (id: string, status: Step, by: string) =>
   isLive() ? apiRequest<unknown>(`invoices/${id}/`, { method: 'PATCH', body: { status: status.toUpperCase() } }) : mock.mockSetInvoiceStatus(id, status, by)
 
-/** An edited draft moves Draft → Approved → Sent, one PATCH per step. */
-const advance = async (id: string, to: 'Draft' | Step, by: string) => {
+/** An edited invoice moves on Draft → Approved → Sent, one PATCH per step, skipping steps it has already reached. */
+const advance = async (id: string, to: 'Draft' | Step, by: string, from: Invoice['status'] = 'Draft') => {
   const steps: Step[] = to === 'Sent' ? ['Approved', 'Sent'] : to === 'Approved' ? ['Approved'] : []
-  for (const step of steps) await patchStatus(id, step, by)
+  for (const step of steps) if (statusRank(step) > statusRank(from)) await patchStatus(id, step, by)
 }
 
 export type SaveInvoiceInput = {
-  /** Present when editing a draft. */
+  /** Present when editing. */
   id?: string
+  /** Editing: the invoice's status before this save, so it never steps backwards. */
+  from?: Invoice['status']
   input: InvoiceInput
   status: 'Draft' | Step
   client: InvoiceClientSnapshot
@@ -430,7 +432,7 @@ export type SaveInvoiceResult = { invoice: Invoice; warning: string }
  * New invoices are created in one call, straight in their status, logo included. Edits PATCH the
  * draft's fields (logo included), then move it on.
  */
-const saveInvoice = async ({ id, input, status, client, logo, by }: SaveInvoiceInput): Promise<SaveInvoiceResult> => {
+const saveInvoice = async ({ id, from, input, status, client, logo, by }: SaveInvoiceInput): Promise<SaveInvoiceResult> => {
   if (!id) {
     if (!isLive()) return { invoice: await mock.mockCreateInvoice({ input, client, logoUrl: logo?.dataUrl ?? '', by, status }), warning: '' }
     const created = mapInvoice(await writeInvoice(`${base()}/`, 'POST', { ...toBody(input), status: status.toUpperCase() }, logo?.file ?? null))
@@ -442,9 +444,9 @@ const saveInvoice = async ({ id, input, status, client, logo, by }: SaveInvoiceI
   else await mock.mockUpdateInvoice(id, { input, client, logoUrl: logo?.dataUrl ?? '', by })
   let warning = ''
   try {
-    await advance(id, status, by)
+    await advance(id, status, by, from)
   } catch (error) {
-    warning = invoiceErrorMessage(error, "The draft saved, but it couldn't be moved on.")
+    warning = invoiceErrorMessage(error, "The changes saved, but the invoice couldn't be moved on.")
   }
   return { invoice: await getInvoice(id), warning }
 }

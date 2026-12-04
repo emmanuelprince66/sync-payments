@@ -5,7 +5,7 @@ import { generatePath, useLocation, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { useCustomerSearch } from '@/api/customers'
 import {
-  invoiceErrorMessage, isEditable, isInvoiceForbidden, useDeleteInvoiceItem, useInvoice, useInvoiceItems, useNextInvoiceNumber, useSaveInvoice,
+  invoiceErrorMessage, isEditable, statusRank, isInvoiceForbidden, useDeleteInvoiceItem, useInvoice, useInvoiceItems, useNextInvoiceNumber, useSaveInvoice,
   type Invoice, type InvoiceDesign, type InvoiceItem,
 } from '@/api/invoices'
 import { useImageUpload } from '@/hooks/useImageUpload'
@@ -195,6 +195,7 @@ export function useInvoiceForm() {
     try {
       result = await saveInvoice.mutateAsync({
         id: invoiceId,
+        from: draft?.status,
         status,
         by: userName,
         logo,
@@ -221,6 +222,7 @@ export function useInvoiceForm() {
     }
     const { invoice, warning } = result
     if (warning) toast.warning(`${invoice.number} was saved as ${invoice.status.toLowerCase()}, but: ${warning}`, { duration: 8000 })
+    else if (editing && draft && draft.status !== 'Draft' && statusRank(status) <= statusRank(draft.status)) toast.success(`${invoice.number} updated. Your customer's link shows the changes.`)
     else toast.success(status === 'Draft' ? `${invoice.number} saved as a draft.` : status === 'Approved' ? `${invoice.number} approved.` : `${invoice.number} sent. Share its link or PDF with ${invoice.client || 'your customer'}.`)
     navigate(generatePath(paths.invoiceDetail, { invoiceId: invoice.id }), { state: editing ? null : { created: true } satisfies InvoiceCreatedState })
   }, () => toast.error('Check the highlighted fields.'))
@@ -241,7 +243,9 @@ export function useInvoiceForm() {
     blocked: editing && !existing.isLoading
       ? existing.error
         ? { forbidden: isInvoiceForbidden(existing.error), message: invoiceErrorMessage(existing.error, "We couldn't load this invoice.") }
-        : draft && !isEditable(draft) ? { forbidden: false, message: `${draft.number} is ${draft.status.toLowerCase()}, so it can't be edited any more. Only drafts can be changed.` } : null
+        : draft && !isEditable(draft) ? { forbidden: false, message: draft.status === 'Paid' || draft.status === 'Void' || draft.amountPaid > 0
+          ? `${draft.number} ${draft.status === 'Void' ? 'is void' : 'has a payment recorded'}, so it can't be edited any more.`
+          : `${draft.number} can't be edited.` } : null
       : null,
     number: { value: number, loading: !editing && nextNumber.isLoading },
     design: { value: values.design, choose: chooseDesign },
@@ -299,6 +303,8 @@ export function useInvoiceForm() {
       close: () => setPreviewing(false),
     },
     saving,
+    /** Editing an approved or sent invoice: its status now ('Draft' for new invoices and drafts). Saving keeps it unless moved on. */
+    current: (editing && draft ? (draft.status === 'Approved' ? 'Approved' : draft.status === 'Draft' ? 'Draft' : 'Sent') : 'Draft') as SaveStatus,
     saveDraft: run('Draft'),
     approve: run('Approved'),
     send: run('Sent'),

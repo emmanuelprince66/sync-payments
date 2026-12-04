@@ -24,7 +24,7 @@ function PdfButtons({ model, compact = false }: { model: InvoiceDetailModel; com
 function WorkflowButtons({ model }: { model: InvoiceDetailModel }) {
   const { actions } = model
   return <>
-    {model.canEdit && <KitButton variant="secondary" onClick={model.edit}><FilePen size={14}/> Edit draft</KitButton>}
+    {model.canEdit && <KitButton variant="secondary" onClick={model.edit}><FilePen size={14}/> Edit invoice</KitButton>}
     {model.canApprove && <KitButton loading={actions.moving === 'Approved'} disabled={actions.moving !== null} onClick={() => void actions.approve()}><Check size={14}/> Approve</KitButton>}
     {model.canMarkSent && <KitButton loading={actions.moving === 'Sent'} disabled={actions.moving !== null} onClick={() => void actions.markSent()}><Send size={14}/> Mark as sent</KitButton>}
     {model.canRemind && <KitButton variant="secondary" onClick={model.reminder.start}><BellRing size={14}/> Send reminder</KitButton>}

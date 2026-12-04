@@ -179,8 +179,12 @@ export const invoicePaymentState = (invoice: Pick<Invoice, 'status' | 'balance' 
 /** States where the customer still owes money. */
 export const OPEN_PAYMENT_STATES: InvoicePaymentState[] = ['Approved', 'Pending', 'Part paid', 'Overdue']
 
-/** Field edits are only accepted while a draft; after that only the status moves. */
-export const isEditable = (invoice: Pick<Invoice, 'status'>) => invoice.status === 'Draft'
+/** Fields can change while Draft, Approved or Sent (Viewed / Overdue too) as long as no payment is recorded; paid and void invoices are locked. */
+export const isEditable = (invoice: Pick<Invoice, 'status' | 'amountPaid'>) =>
+  invoice.status !== 'Paid' && invoice.status !== 'Void' && (invoice.amountPaid ?? 0) <= 0
+
+/** How far along an invoice is: 0 draft, 1 approved, 2 sent (or later). */
+export const statusRank = (status: Invoice['status']) => (status === 'Draft' ? 0 : status === 'Approved' ? 1 : 2)
 
 /** Sent or later: the invoice has a public link and can be chased. */
 export const isOut = (invoice: Pick<Invoice, 'status'>) => ['Sent', 'Viewed', 'Paid', 'Overdue'].includes(invoice.status)

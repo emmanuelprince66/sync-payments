@@ -11,7 +11,7 @@ import { InvoicePreviewModal } from './components/InvoicePreviewModal'
 import { NewContactModal, NewItemModal } from './components/InvoiceQuickCreateModals'
 import { useInvoiceForm } from './hooks/useInvoiceForm'
 
-/** New invoice, and Edit draft (`/invoices/:invoiceId/edit`): drafts are the only invoices whose fields can change. */
+/** New invoice, and Edit invoice (`/invoices/:invoiceId/edit`): drafts, approved and sent invoices can change until a payment is recorded. */
 export default function CreateInvoicePage() {
   const model = useInvoiceForm()
   const busy = model.saving !== null
@@ -19,7 +19,7 @@ export default function CreateInvoicePage() {
   const backLabel = model.editing ? 'Back to invoice' : 'Back to invoices'
 
   if (model.loadingDraft) return <KitPage>
-    <div><BackLink label={backLabel} onClick={model.back}/><KitPageHeader title="Edit draft" subtitle="Loading the draft…"/></div>
+    <div><BackLink label={backLabel} onClick={model.back}/><KitPageHeader title="Edit invoice" subtitle="Loading the invoice…"/></div>
     <CardSkeleton lines={6}/>
   </KitPage>
 
@@ -32,7 +32,7 @@ export default function CreateInvoicePage() {
     <div>
       <BackLink label={backLabel} onClick={model.back}/>
       <KitPageHeader title={title} subtitle={model.editing
-        ? 'Change anything while it is a draft. Approving it locks the details.'
+        ? model.current === 'Draft' ? 'Change anything while it is a draft.' : 'Change anything until a payment is recorded. The invoice number and customer link stay the same.'
         : 'Bill a customer in one of three designs. Save it as a draft, approve it, or save and send it.'}/>
     </div>
 
@@ -52,9 +52,12 @@ export default function CreateInvoicePage() {
     <div className="-mx-5 flex flex-col gap-2 border-t border-border bg-white/95 px-5 py-4 backdrop-blur sm:flex-row sm:items-center sm:justify-between md:sticky md:bottom-0 md:z-20 md:-mx-8 md:px-8">
       <KitButton variant="secondary" onClick={model.preview.show} className="order-last sm:order-none"><Eye size={14}/> Preview</KitButton>
       <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 sm:flex">
-        <KitButton variant="secondary" loading={model.saving === 'Draft'} disabled={busy} onClick={model.saveDraft}><Save size={14}/> Save draft</KitButton>
-        <KitButton variant="secondary" loading={model.saving === 'Approved'} disabled={busy} onClick={model.approve}><Check size={14}/> Approve</KitButton>
-        <KitButton className="col-span-2" loading={model.saving === 'Sent'} disabled={busy} onClick={model.send}><Send size={14}/> Save &amp; send</KitButton>
+        {model.current === 'Draft' && <>
+          <KitButton variant="secondary" loading={model.saving === 'Draft'} disabled={busy} onClick={model.saveDraft}><Save size={14}/> Save draft</KitButton>
+          <KitButton variant="secondary" loading={model.saving === 'Approved'} disabled={busy} onClick={model.approve}><Check size={14}/> Approve</KitButton>
+        </>}
+        {model.current === 'Approved' && <KitButton variant="secondary" className="col-span-2" loading={model.saving === 'Approved'} disabled={busy} onClick={model.approve}><Save size={14}/> Save changes</KitButton>}
+        <KitButton className="col-span-2" loading={model.saving === 'Sent'} disabled={busy} onClick={model.send}>{model.current === 'Sent' ? <><Save size={14}/> Save changes</> : <><Send size={14}/> Save &amp; send</>}</KitButton>
       </div>
     </div>
 
