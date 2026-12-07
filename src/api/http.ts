@@ -6,7 +6,7 @@ import { env } from '@/config/env'
 import { ApiError } from '@/lib/api-client'
 import { firstApiError } from '@/lib/api-error'
 import { useAuthStore } from '@/stores/auth-store'
-import { PLAN_GATE_COPY, planGateKind, usePlanGateStore } from '@/stores/plan-gate-store'
+import { PLAN_GATE_COPY, planGateKind } from '@/stores/plan-gate-store'
 
 /** True when talking to the real backend. VITE_AUTH_MODE=mock keeps the whole app on sample data. */
 export const isLive = () => env.authMode === 'api'
@@ -33,10 +33,10 @@ export async function apiFormRequest<T>(path: string, method: 'POST' | 'PATCH', 
   if (!response.ok) {
     if (response.status === 401) useAuthStore.getState().logout()
     const message = firstApiError(data, `Request failed (${response.status})`)
-    // A plan refusal ("1" / "2" / "3") opens the upgrade dialog and reads as a sentence, never a bare code.
+    // Sync Pay has no subscription plans, so a plan refusal ("1" / "2" / "3") opens no upgrade popup;
+    // it only reads as a sentence instead of a bare code.
     const planKind = planGateKind(data)
     if (planKind) {
-      usePlanGateStore.getState().show(planKind)
       throw new ApiError(PLAN_GATE_COPY[planKind].short, response.status, data)
     }
     throw new ApiError(message, response.status, data)

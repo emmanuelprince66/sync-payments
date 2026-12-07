@@ -14,10 +14,12 @@ export const navItems: { id: NavId; label: string; icon: LucideIcon; to: string 
   // { id: 'branches', label: 'Branches', icon: GitBranch, to: paths.branches },
   { id: 'expenses', label: 'Expenses', icon: CreditCard, to: paths.expenses },
   { id: 'invoices', label: 'Invoices', icon: FileText, to: paths.invoices },
-  { id: 'customers', label: 'Customers', icon: Contact, to: paths.customers },
+  // "Manage customers": one sidebar link; the page has Customers and Campaigns tabs.
+  { id: 'customers', label: 'Manage customers', icon: Contact, to: paths.customers },
   { id: 'campaigns', label: 'Campaigns', icon: Megaphone, to: paths.campaigns },
   // Reconciliation is switched off for now (route and page are commented out too).
   // { id: 'reconciliation', label: 'Reconciliation', icon: FileCheck2, to: paths.reconciliation },
+  // Terminals sits under Settings in the sidebar.
   { id: 'terminals', label: 'Terminals', icon: MonitorSmartphone, to: paths.terminals },
   { id: 'accounts', label: 'Accounts', icon: Landmark, to: paths.accounts },
   { id: 'developers', label: 'Developers', icon: Code2, to: paths.developers },

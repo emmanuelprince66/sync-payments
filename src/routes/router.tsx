@@ -10,7 +10,7 @@ const { AuthPage, SelectBusinessPage, OverviewPage, TransactionsPage, /* Branche
 const { CustomersPage, CustomerDetailPage /* , StorefrontPage, BnplPage (switched off) */ } = pages
 const { InvoiceDetailPage } = pages
 const { CampaignsPage, CampaignNewPage, CampaignFundPage } = pages
-const { CreatorHomePage, CreatorProductsPage, AffiliateHubPage } = pages
+const { CreatorHomePage, CreatorProductsPage, AffiliateHubPage, ProductBuilderPage, StorefrontPreviewPage } = pages
 
 export const router = createBrowserRouter([
   {
@@ -64,6 +64,7 @@ export const router = createBrowserRouter([
           { path: paths.creatorHome, element: <CreatorHomePage/> },
           { path: paths.creatorProducts, element: <CreatorProductsPage/> },
           { path: paths.affiliateHub, element: <AffiliateHubPage/> },
+          { path: paths.creatorBuilder, element: <ProductBuilderPage/> },
           // Storefront is switched off for now: old links land on Overview. Restore with its nav item and page loader.
           // { path: paths.storefront, element: <StorefrontPage/> },
           { path: paths.storefront, element: <Navigate to={paths.overview} replace/> },
@@ -72,6 +73,8 @@ export const router = createBrowserRouter([
           ],
         }],
       },
+      // The sales-page preview fills the screen, like the page buyers will open (no sidebar).
+      { element: <RequirePage/>, children: [{ path: paths.creatorPreview, element: <Suspense fallback={<AppLoader/>}><StorefrontPreviewPage/></Suspense> }] },
         ],
       },
     ],

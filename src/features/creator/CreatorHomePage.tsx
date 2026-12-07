@@ -3,8 +3,7 @@ import { useNavigate } from 'react-router'
 import { KitPage, KitPageHeader } from '@/components/ui/KitPage'
 import { useFormatMoney } from '@/hooks/useFormatMoney'
 import { cn } from '@/lib/cn'
-import { paths } from '@/routes/paths'
-import { comingSoon } from './comingSoon'
+import { creatorBuilderPath, creatorPreviewPath, paths } from '@/routes/paths'
 import { CreatorHero, heroPrimary, heroSecondary, ProductArt } from './components/CreatorBits'
 import { AUDIENCE_GROWTH, CREATOR_STATS, INSIGHT, PRODUCTS } from './data'
 
@@ -19,15 +18,15 @@ export default function CreatorHomePage() {
     { label: 'Store conversion', value: `${CREATOR_STATS.conversion}%`, note: `From ${CREATOR_STATS.visits.toLocaleString()} visits`, tone: 'text-muted-foreground' },
   ]
   const makers = [
-    { title: 'Digital product', text: 'E-books, guides, templates', icon: BookOpen, tone: 'bg-[#FFF1E0] text-[#C25E00]', onClick: () => comingSoon('Creating a digital product') },
-    { title: 'Online course', text: 'Lessons, video and downloads', icon: Play, tone: 'bg-[#E8F2FF] text-[#1367D8]', onClick: () => comingSoon('Creating an online course') },
+    { title: 'Digital product', text: 'E-books, guides, templates', icon: BookOpen, tone: 'bg-[#FFF1E0] text-[#C25E00]', onClick: () => navigate(creatorBuilderPath('ebook')) },
+    { title: 'Online course', text: 'Lessons, video and downloads', icon: Play, tone: 'bg-[#E8F2FF] text-[#1367D8]', onClick: () => navigate(creatorBuilderPath('course')) },
     { title: 'Smart invoice', text: 'Send and get paid instantly', icon: FileText, tone: 'bg-accent text-brand', onClick: () => navigate(paths.invoiceNew) },
   ]
   const peak = Math.max(...AUDIENCE_GROWTH)
 
   return <KitPage>
     <KitPageHeader title="Creator home" subtitle="Build, sell, and grow from one joyful workspace."
-      actions={<button type="button" onClick={() => comingSoon('Your storefront')} className="inline-flex items-center gap-2 self-start rounded-lg border border-border bg-white px-3.5 py-2 text-[11px] font-extrabold hover:bg-muted md:self-auto">View storefront <Globe size={13}/></button>}/>
+      actions={<button type="button" onClick={() => navigate(creatorPreviewPath('ebook'))} className="inline-flex items-center gap-2 self-start rounded-lg border border-border bg-white px-3.5 py-2 text-[11px] font-extrabold hover:bg-muted md:self-auto">View storefront <Globe size={13}/></button>}/>
 
     <CreatorHero
       chip="Creator studio"
@@ -35,7 +34,7 @@ export default function CreatorHomePage() {
       text="Sell digital products, teach what you know, and turn every curious visitor into a lasting audience."
       actions={<>
         <button type="button" onClick={() => navigate(paths.creatorProducts)} className={heroPrimary}>Create a product <ArrowRight size={13}/></button>
-        <button type="button" onClick={() => comingSoon('Your storefront')} className={heroSecondary}>View your storefront <Globe size={13}/></button>
+        <button type="button" onClick={() => navigate(creatorPreviewPath('ebook'))} className={heroSecondary}>View your storefront <Globe size={13}/></button>
       </>}
       art={<div className="relative h-full">
         <span className="absolute right-[46%] top-6 rounded-full bg-white px-2.5 py-1 text-[9px] font-extrabold text-[#1E1E1E] shadow">+ 18 new orders</span>

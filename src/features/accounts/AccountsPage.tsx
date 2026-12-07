@@ -1,9 +1,8 @@
-import { ArrowDownLeft, ArrowUpRight, Building2, Clock3, Download, FileText, Landmark, Plus, RefreshCw, Send, Settings, ShieldCheck, Store, Trash2, WalletCards, type LucideIcon } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Clock3, Download, FileText, Landmark, Plus, RefreshCw, Send, Settings, ShieldCheck, Store, WalletCards, type LucideIcon } from 'lucide-react'
 import { KitEmpty } from '@/components/ui/KitExtras'
 import { KitPage, KitPageHeader } from '@/components/ui/KitPage'
 import { KitButton } from '@/components/ui/PaymentKit'
-import { CardSkeleton, ListSkeleton, Skeleton } from '@/components/ui/Skeleton'
-import { maskAccount } from '@/features/transactions/format'
+import { CardSkeleton, Skeleton } from '@/components/ui/Skeleton'
 import { cn } from '@/lib/cn'
 import { AccountCard } from './components/AccountCard'
 import { FundModal, SubAccountModal } from './components/AccountModals'
@@ -67,21 +66,9 @@ export default function AccountsPage() {
       <div className="min-w-0 rounded-xl border border-border bg-white p-5"><p className="text-[10px] font-extrabold text-muted-foreground">Bank connections</p><p className="mt-2 text-2xl font-extrabold">{page.connections}</p><p className="mt-1 text-[9px] text-brand">{page.syncedNote}</p></div>
     </div>
 
+    {/* The payout-account card is removed from Accounts (not needed here); its data hooks stay in useAccountsPage. */}
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
       <AccountCard account={page.card} loading={page.loading} allowDownload/>
-      <div className="min-w-0 rounded-[22px] border border-border bg-white p-6">
-        <div className="flex items-center justify-between gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-accent text-brand"><Building2 size={18}/></div><span className="rounded-full bg-[#E8F7EF] px-2.5 py-1 text-[10px] font-extrabold text-[#187A42]">PAYOUT ACCOUNT</span></div>
-        {page.payoutsLoading
-          ? <ListSkeleton rows={1} className="mt-4"/>
-          : page.payouts.length === 0
-            ? <KitEmpty title="No payout account yet" note="Add the bank account withdrawals should reach." className="py-6"/>
-            : <div className="mt-4 divide-y divide-border">{page.payouts.map(payout => <div key={payout.id} className="flex items-center gap-3 py-3">
-              <div className="min-w-0 flex-1"><p className="truncate text-sm font-extrabold">{payout.bankName}</p><p className="mt-1 truncate text-xs text-muted-foreground">{payout.accountName} · {maskAccount(payout.accountNumber)}</p></div>
-              <span className="shrink-0 text-xs font-extrabold text-brand">Connected</span>
-              {page.canManage && <button type="button" aria-label={`Remove ${payout.bankName}`} disabled={page.removing} onClick={() => page.removePayout(payout.id)} className="shrink-0 rounded-md p-1.5 text-[#C72D34] hover:bg-[#FFF0F0]"><Trash2 size={14}/></button>}
-            </div>)}</div>}
-        {/* Payout-account creation is switched off for now. */}
-      </div>
     </div>
 
     <section className="rounded-2xl border border-border bg-white p-5">

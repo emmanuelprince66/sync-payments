@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, Clock3, Download, ReceiptText, Send, ShieldCheck } from 'lucide-react'
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, Clock3, Download, ReceiptText, ShieldCheck } from 'lucide-react'
 import { DateRangeFilter } from '@/components/ui/DateRangeFilter'
 import { StatTile, StatTileSkeleton } from '@/components/ui/KitExtras'
 import { KitPage } from '@/components/ui/KitPage'
@@ -20,7 +20,7 @@ export default function OverviewPage() {
   return <KitPage>
     <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
       <div className="min-w-0"><p className="text-xs font-bold text-brand">{page.date}</p><h1 className="mt-1 text-2xl font-extrabold tracking-[-0.035em] text-foreground md:text-[28px]">{page.greeting}</h1><p className="mt-1 text-sm text-muted-foreground">Here is how your payments are moving.</p></div>
-      <div className="flex flex-wrap gap-2"><DateRangeFilter value={page.range.value} onChange={page.range.set} placeholder="All dates" className="w-full sm:w-auto"/>{page.can.viewTransactions && <KitButton variant="secondary" onClick={page.statement}><Download size={14}/> Statement</KitButton>}{page.can.transfer && <KitButton onClick={page.transfer.open} className="px-5 py-3 text-sm"><Send size={16}/> Transfer</KitButton>}</div>
+      <div className="flex flex-wrap gap-2"><DateRangeFilter value={page.range.value} onChange={page.range.set} placeholder="All dates" className="w-full sm:w-auto"/>{page.can.viewTransactions && <KitButton variant="secondary" onClick={page.statement}><Download size={14}/> Statement</KitButton>}</div>
     </div>
 
     {page.needsKyc && <button type="button" onClick={page.goToKyc} className="flex w-full items-center gap-3 rounded-xl border border-[#E7D7AE] bg-[#FFF9EC] p-4 text-left">
@@ -30,7 +30,7 @@ export default function OverviewPage() {
     </button>}
 
     {page.can.viewTransactions && <div className={page.can.manageWallet ? 'grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,.7fr)]' : 'grid grid-cols-[minmax(0,1fr)] gap-5'}>
-      {page.can.manageWallet && <AccountCard account={page.account} loading={page.loading}/>}
+      {page.can.manageWallet && <AccountCard account={page.account} loading={page.loading} onTransfer={page.can.transfer ? page.transfer.open : undefined}/>}
       <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-4">
         {page.loading
           ? Array.from({ length: 4 }, (_, index) => <StatTileSkeleton key={index}/>)

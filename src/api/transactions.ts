@@ -100,8 +100,27 @@ export const useBusinessBanks = () => {
 
 // ─── Wallet page (balance + transactions) ───────────────────────────────────
 
-export type TransactionFilter = 'ALL' | 'CREDIT' | 'DEBIT' | 'ONLINE'
-export type TransactionQuery = { page: number; search: string; filter: TransactionFilter; startDate: string; endDate: string; limit?: number }
+/** Direction (Credit/Debit) or how the money moved (the backend's `mode`). */
+export type TransactionFilter = 'ALL' | 'CREDIT' | 'DEBIT' | 'TRANSFER' | 'CARD' | 'ONLINE'
+export type TransactionStatusFilter = 'ALL' | 'SUCCESS' | 'FAILED' | 'PENDING' | 'REVERSED'
+export type TransactionQuery = { page: number; search: string; filter: TransactionFilter; status?: TransactionStatusFilter; startDate: string; endDate: string; limit?: number }
+
+const MODE_MATCH: Record<'TRANSFER' | 'CARD' | 'ONLINE', RegExp> = {
+  TRANSFER: /TRANSFER|BANK|NIP|NIBSS/i,
+  CARD: /CARD|POS|TERMINAL/i,
+  ONLINE: /ONLINE/i,
+}
+const STATUS_MATCH: Record<Exclude<TransactionStatusFilter, 'ALL'>, RegExp> = {
+  SUCCESS: /^(SUCCESS|SUCCESSFUL|COMPLETED)$/,
+  FAILED: /^(FAILED|DECLINED)$/,
+  PENDING: /^(PENDING|PROCESSING)$/,
+  REVERSED: /^(REVERSED|REVERSAL)$/,
+}
+
+/** True when a row fits the chosen type/mode and status. Also guards a page when the backend ignores a param. */
+export const matchesTransactionFilters = (trx: WalletTrx, filter: TransactionFilter, status: TransactionStatusFilter = 'ALL') =>
+  (filter === 'ALL' || (filter === 'CREDIT' || filter === 'DEBIT' ? trx.type === filter : MODE_MATCH[filter].test(trx.channel))) &&
+  (status === 'ALL' || STATUS_MATCH[status].test(trx.status))
 
 export type WalletTrx = {
   id: string
@@ -159,7 +178,8 @@ const getWalletPage = async (bankId: string, query: TransactionQuery): Promise<W
   const params = new URLSearchParams({ page: String(query.page), limit: String(query.limit ?? TRANSACTIONS_PAGE_SIZE) })
   if (query.search) params.set('search', query.search)
   if (query.filter === 'CREDIT' || query.filter === 'DEBIT') params.set('type', query.filter)
-  if (query.filter === 'ONLINE') params.set('mode', 'ONLINE')
+  if (query.filter === 'TRANSFER' || query.filter === 'CARD' || query.filter === 'ONLINE') params.set('mode', query.filter)
+  if (query.status && query.status !== 'ALL') params.set('status', query.status)
   if (query.startDate) params.set('start_date', query.startDate)
   if (query.endDate) params.set('end_date', query.endDate)
   const response = await apiRequest<unknown>(`wallet/${bankId}/?${params.toString()}`)
@@ -167,7 +187,8 @@ const getWalletPage = async (bankId: string, query: TransactionQuery): Promise<W
     wallet: walletDetails(response),
     inflow: num(at(response, 'results.inflow')),
     outflow: num(at(response, 'results.outflow')),
-    transactions: listFrom(response, ['results.transactions', 'data.results.transactions']).map(mapTrx),
+    transactions: listFrom(response, ['results.transactions', 'data.results.transactions']).map(mapTrx)
+      .filter(trx => matchesTransactionFilters(trx, query.filter, query.status)),
     pages: Math.max(num(at(response, 'pages')) || num(at(response, 'results.pages')) || 1, 1),
     total: num(at(response, 'total')),
   }
@@ -396,7 +417,7 @@ const getMockWalletPage = (query: TransactionQuery, bankId?: string | null): Pro
     return (!query.startDate || day >= query.startDate) && (!query.endDate || day <= query.endDate)
   })
   const rows = inRange.filter(trx =>
-    (query.filter === 'ALL' || (query.filter === 'ONLINE' ? trx.channel === 'ONLINE' : trx.type === query.filter)) &&
+    matchesTransactionFilters(trx, query.filter, query.status) &&
     (!term || [trx.accountName, trx.description, trx.id, trx.reference].some(value => value.toLowerCase().includes(term))))
   const sum = (type: WalletTrx['type']) => inRange.filter(trx => trx.type === type).reduce((total, trx) => total + trx.amount, 0)
   const limit = query.limit ?? TRANSACTIONS_PAGE_SIZE

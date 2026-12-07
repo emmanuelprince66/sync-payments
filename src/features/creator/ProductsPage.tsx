@@ -1,18 +1,23 @@
 import { ArrowRight, Globe, Sparkles } from 'lucide-react'
+import { useState } from 'react'
+import { useNavigate } from 'react-router'
 import { KitPage, KitPageHeader } from '@/components/ui/KitPage'
 import { KitButton } from '@/components/ui/PaymentKit'
 import { useFormatMoney } from '@/hooks/useFormatMoney'
 import { cn } from '@/lib/cn'
-import { comingSoon } from './comingSoon'
+import { creatorBuilderPath, creatorPreviewPath } from '@/routes/paths'
 import { ProductArt } from './components/CreatorBits'
+import { NewProductModal } from './components/NewProductModal'
 import { PRODUCTS } from './data'
 
 /** Products & courses: every digital product with its status, price and sales. Sample data for now (./data). */
 export default function ProductsPage() {
   const money = useFormatMoney()
+  const navigate = useNavigate()
+  const [choosing, setChoosing] = useState(false)
   return <KitPage>
     <KitPageHeader title="Products & courses" subtitle="Create digital experiences your audience will love."
-      actions={<button type="button" onClick={() => comingSoon('Your storefront')} className="inline-flex items-center gap-2 self-start rounded-lg border border-border bg-white px-3.5 py-2 text-[11px] font-extrabold hover:bg-muted md:self-auto">View storefront <Globe size={13}/></button>}/>
+      actions={<button type="button" onClick={() => navigate(creatorPreviewPath('ebook'))} className="inline-flex items-center gap-2 self-start rounded-lg border border-border bg-white px-3.5 py-2 text-[11px] font-extrabold hover:bg-muted md:self-auto">View storefront <Globe size={13}/></button>}/>
 
     <section className="flex flex-col gap-4 rounded-2xl border border-border bg-white p-6 sm:flex-row sm:items-end sm:justify-between">
       <div>
@@ -20,7 +25,7 @@ export default function ProductsPage() {
         <h2 className="mt-4 text-xl font-medium tracking-[-0.02em]">Create once. Keep earning.</h2>
         <p className="mt-1.5 text-[11px] text-muted-foreground">Publish digital downloads and courses with payment, delivery, and insights built in.</p>
       </div>
-      <KitButton onClick={() => comingSoon('Creating a product')} className="self-start sm:self-auto">New product <ArrowRight size={13}/></KitButton>
+      <KitButton onClick={() => setChoosing(true)} className="self-start sm:self-auto">New product <ArrowRight size={13}/></KitButton>
     </section>
 
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -39,19 +44,20 @@ export default function ProductsPage() {
               <p className="text-sm font-extrabold">{course ? `${product.progress}% complete` : money(product.price)}</p>
               <p className="text-[9px] text-muted-foreground">{course ? `${product.lessons} lessons` : `${product.sales} sales`}</p>
             </div>
-            <button type="button" onClick={() => comingSoon(course ? 'The course builder' : 'Sales page preview')} className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-border text-[11px] font-extrabold hover:bg-muted">
+            <button type="button" onClick={() => navigate(course ? creatorBuilderPath('course') : creatorPreviewPath('ebook'))} className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-border text-[11px] font-extrabold hover:bg-muted">
               {course ? 'Continue building' : <>Preview sales page <Globe size={13}/></>}
             </button>
           </div>
         </article>
       })}
 
-      <button type="button" onClick={() => comingSoon('Creating a product')} className={cn('flex min-h-[320px] flex-col justify-center rounded-2xl border border-dashed border-[#F3D9BE] bg-[#FFFAF4] p-7 text-left transition-colors hover:border-secondary')}>
+      <button type="button" onClick={() => setChoosing(true)} className={cn('flex min-h-[320px] flex-col justify-center rounded-2xl border border-dashed border-[#F3D9BE] bg-[#FFFAF4] p-7 text-left transition-colors hover:border-secondary')}>
         <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#FFEBD5] text-secondary"><Sparkles size={18}/></span>
         <span className="mt-5 block max-w-[220px] text-lg font-medium leading-snug">Turn your next idea into income</span>
         <span className="mt-2 block text-[10px] text-muted-foreground">Create an e-book, course, template, or download.</span>
         <span className="mt-5 inline-flex items-center gap-1 text-[11px] font-extrabold text-brand">Start creating <ArrowRight size={12}/></span>
       </button>
     </div>
+    <NewProductModal open={choosing} onClose={() => setChoosing(false)}/>
   </KitPage>
 }

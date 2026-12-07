@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, CircleDollarSign, Download, FileText } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Download, FileText, ReceiptText, Wallet } from 'lucide-react'
 import { DateRangeFilter } from '@/components/ui/DateRangeFilter'
 import { KitFilterPills, KitModal, KitSearch, StatTile, StatTileSkeleton } from '@/components/ui/KitExtras'
 import { KitPage, KitPageHeader } from '@/components/ui/KitPage'
@@ -6,7 +6,7 @@ import { Pagination } from '@/components/ui/Pagination'
 import { KitButton } from '@/components/ui/PaymentKit'
 import { TransactionDialogs } from './components/TransactionDialogs'
 import { TransactionTable } from './components/TransactionTable'
-import { TRANSACTION_FILTERS, useTransactionsPage } from './hooks/useTransactionsPage'
+import { STATUS_FILTERS, TRANSACTION_FILTERS, useTransactionsPage } from './hooks/useTransactionsPage'
 
 export default function TransactionsPage() {
   const page = useTransactionsPage()
@@ -22,23 +22,29 @@ export default function TransactionsPage() {
       </div>}
     />
 
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-3">
+    <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3 sm:gap-4 lg:grid-cols-4">
       {page.loading
-        ? Array.from({ length: 3 }, (_, index) => <StatTileSkeleton key={index}/>)
+        ? Array.from({ length: 4 }, (_, index) => <StatTileSkeleton key={index}/>)
         : <>
+          <StatTile label="Available balance" value={page.stats.balance} note="In this account now" icon={Wallet}/>
           <StatTile label="Total inflow" value={page.stats.inflow} note="In selected period" icon={ArrowDownLeft}/>
           <StatTile label="Total outflow" value={page.stats.outflow} note="In selected period" icon={ArrowUpRight} tone="amber"/>
-          <StatTile label="Net processed" value={page.stats.net} note={`${page.stats.count.toLocaleString()} transactions`} icon={CircleDollarSign} tone="blue"/>
+          <StatTile label="Total transactions" value={page.stats.count} note="In selected period" icon={ReceiptText} tone="blue"/>
         </>}
     </div>
 
     <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-      <div className="flex flex-col gap-3 border-b border-border p-4 md:flex-row md:items-center">
-        <KitSearch value={filters.searchInput} onChange={filters.setSearch} placeholder="Search by customer, ID, or reference"/>
-        <div className="no-scrollbar flex gap-2 overflow-x-auto">
+      <div className="flex flex-col gap-3 border-b border-border p-4">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center">
+          <KitSearch value={filters.searchInput} onChange={filters.setSearch} placeholder="Search by customer, ID, or reference"/>
+          <DateRangeFilter value={filters.dateRange} onChange={filters.setDateRange} placeholder="All dates" className="w-full md:w-auto"/>
+        </div>
+        <div className="no-scrollbar flex gap-2 overflow-x-auto" aria-label="Transaction type">
           <KitFilterPills value={filters.filter} options={TRANSACTION_FILTERS} onChange={filters.setFilter}/>
         </div>
-        <DateRangeFilter value={filters.dateRange} onChange={filters.setDateRange} placeholder="All dates" className="w-full md:w-auto"/>
+        <div className="no-scrollbar flex gap-2 overflow-x-auto" aria-label="Status">
+          <KitFilterPills value={filters.status} options={STATUS_FILTERS} onChange={filters.setStatus}/>
+        </div>
       </div>
       <TransactionTable rows={page.rows} loading={page.loading} accountLabel={page.accountLabel} onSelect={page.details.open} emptyNote={page.noAccount ? 'Open your business account to start collecting payments.' : 'Try another filter or date range.'}/>
       <Pagination currentPage={page.pagination.page} totalPages={page.pagination.pages} onPageChange={page.pagination.setPage} pageSize={page.pagination.pageSize} onPageSizeChange={page.pagination.setPageSize} className="border-border"/>

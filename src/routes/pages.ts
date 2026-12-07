@@ -31,6 +31,8 @@ const loaders = {
   creatorHome: () => import('@/features/creator/CreatorHomePage'),
   creatorProducts: () => import('@/features/creator/ProductsPage'),
   affiliateHub: () => import('@/features/creator/AffiliateHubPage'),
+  creatorBuilder: () => import('@/features/creator/ProductBuilderPage'),
+  creatorPreview: () => import('@/features/creator/StorefrontPreviewPage'),
   // storefront: () => import('@/features/storefront/StorefrontPage'),
   bnpl: () => import('@/features/bnpl/BnplPage'),
 }
@@ -61,6 +63,8 @@ export const pages = {
   CreatorHomePage: lazy(loaders.creatorHome),
   CreatorProductsPage: lazy(loaders.creatorProducts),
   AffiliateHubPage: lazy(loaders.affiliateHub),
+  ProductBuilderPage: lazy(loaders.creatorBuilder),
+  StorefrontPreviewPage: lazy(loaders.creatorPreview),
   // StorefrontPage: lazy(loaders.storefront),
   BnplPage: lazy(loaders.bnpl),
 }

@@ -1,4 +1,5 @@
 import { FileCheck2, FileWarning, Plus, UsersRound } from 'lucide-react'
+import { ManageCustomersTabs } from '@/components/layout/ManageCustomersTabs'
 import { KitEmpty, KitSearch, StatTile, StatTileSkeleton } from '@/components/ui/KitExtras'
 import { KitPage, KitPageHeader } from '@/components/ui/KitPage'
 import { Pagination } from '@/components/ui/Pagination'
@@ -27,6 +28,7 @@ export default function CustomersPage() {
       : <KitEmpty icon={<UsersRound size={18}/>} title="No customers yet" note="Add the people you sell to, so you can see their history and send them invoices." action={page.can.add && <KitButton onClick={page.openAdd}><Plus size={14}/> Add customer</KitButton>}/>
 
   return <KitPage>
+    <ManageCustomersTabs/>
     <KitPageHeader
       eyebrow="Relationships"
       title="Customers"

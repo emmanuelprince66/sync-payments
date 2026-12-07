@@ -1,5 +1,5 @@
 import { usePermissions } from '@/hooks/usePermissions'
-import { ChevronDown, ChevronRight, HelpCircle, LogOut, MonitorSmartphone, MoreHorizontal, Settings, ShieldCheck, Shuffle, X, type LucideIcon } from 'lucide-react'
+import { ChevronDown, ChevronRight, HelpCircle, LogOut, MoreHorizontal, Settings, ShieldCheck, Shuffle, X, type LucideIcon } from 'lucide-react'
 import { useRef, useState, type CSSProperties } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import { Logo } from '@/components/ui/Logo'
@@ -12,8 +12,11 @@ import { createSellItems, navItems } from './nav'
 type SidebarModel = ReturnType<typeof useSidebar>
 
 const footerLink = 'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-semibold text-[#BFC1C4] transition-colors hover:bg-[#303030] hover:text-white'
-const terminalRoutes: readonly string[] = [paths.terminals, paths.customers, paths.campaigns]
-const settingsRoutes: readonly string[] = [paths.accounts, paths.compliance]
+/** "Manage customers" covers both pages (they share a Customers / Campaigns tab bar). */
+const customerRoutes: readonly string[] = [paths.customers, paths.campaigns]
+/** Opened under Settings: Terminals and Compliance (Account settings is a modal). */
+const settingsRoutes: readonly string[] = [paths.accounts, paths.compliance, paths.terminals]
+const onRoute = (pathname: string, routes: readonly string[]) => routes.some(route => pathname === route || pathname.startsWith(`${route}/`))
 
 /**
  * Active colours are inline and untransitioned: animating out of the hover state could leave
@@ -64,13 +67,12 @@ export function Sidebar() {
   const { canOpen } = usePermissions()
   const { verification } = model
   const { pathname } = useLocation()
-  const [terminalOpen, setTerminalOpen] = useState(terminalRoutes.some(route => pathname === route || pathname.startsWith(`${route}/`)))
-  const [settingsOpen, setSettingsOpen] = useState(settingsRoutes.some(route => pathname === route || pathname.startsWith(`${route}/`)))
+  const [settingsOpen, setSettingsOpen] = useState(onRoute(pathname, settingsRoutes))
   const drawerRef = useRef<HTMLElement>(null)
   // On large screens the sidebar is always there, so this only ever dismisses the drawer.
   useDismiss(drawerRef, open, close)
 
-  const renderNavLink = (item: (typeof navItems)[number], nested = false) => {
+  const renderNavLink = (item: (typeof navItems)[number], nested = false, forceActive = false) => {
     if (!canOpen(item.to)) return null
     const { id, label, icon: Icon, to } = item
     return <NavLink
@@ -78,14 +80,14 @@ export function Sidebar() {
       to={to}
       end={to === paths.overview || to === paths.creatorHome}
       onClick={close}
-      className={({ isActive }) => cn(
+      className={({ isActive: linkActive }) => { const isActive = linkActive || forceActive; return cn(
         'relative flex w-full items-center gap-3 rounded-lg text-left text-[13px] font-semibold',
         nested ? 'py-2 pl-9 pr-3' : 'px-3 py-2.5',
         isActive ? 'bg-[#3A3A3A] text-white before:absolute before:-left-3 before:h-[22px] before:w-[3px] before:rounded-r before:bg-secondary' : 'text-[#BFC1C4] transition-colors hover:bg-[#303030] hover:text-white',
-      )}
-      style={activeLinkStyle}
+      ) }}
+      style={({ isActive }) => activeLinkStyle({ isActive: isActive || forceActive })}
     >
-      {({ isActive }) => <>
+      {({ isActive: linkActive }) => { const isActive = linkActive || forceActive; return <>
         {!nested && <Icon size={17} strokeWidth={isActive ? 2.5 : 2} className={isActive ? 'text-secondary' : undefined}/>}
         {nested && <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', isActive ? 'bg-secondary' : 'bg-[#777777]')}/>}
         <span>{label}</span>
@@ -93,12 +95,11 @@ export function Sidebar() {
         {id === 'expenses' && model.pendingApprovals > 0 && <span className={cn('ml-auto grid h-5 min-w-5 place-items-center rounded-full px-1 text-[9px] font-extrabold', 'bg-secondary text-secondary-foreground')}>{model.pendingApprovals}</span>}
         {id === 'payroll' && <span className="ml-auto rounded-full bg-white/10 px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-wider text-white/60">Soon</span>}
         {id === 'compliance' && verification.loaded && !verification.complete && <span className={cn('ml-auto h-2 w-2 rounded-full', 'bg-secondary')}/>}
-      </>}
+      </> }}
     </NavLink>
   }
 
-  const terminalItems = navItems.filter(item => terminalRoutes.includes(item.to) && item.id !== 'terminals')
-  const canShowTerminal = terminalRoutes.some(route => canOpen(route))
+  const navItem = (id: (typeof navItems)[number]['id']) => navItems.find(item => item.id === id)!
 
   return <>
     {open && <button type="button" aria-label="Close menu" onClick={close} className="fixed inset-0 z-30 bg-[#141414]/60 backdrop-blur-sm lg:hidden"/>}
@@ -115,26 +116,11 @@ export function Sidebar() {
         <p className="mb-2 px-3 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#A9AAAC]">Workspace</p>
         <nav className="flex flex-col gap-1" aria-label="Main">
           {navItems.map(item => {
-            if (item.id === 'customers' || item.id === 'campaigns' || item.id === 'compliance') return null
-            if (item.id !== 'terminals') return renderNavLink(item)
-            if (!canShowTerminal) return null
-            const terminalActive = terminalRoutes.some(route => pathname === route || pathname.startsWith(`${route}/`))
-            return <div key="terminals-group" className="flex flex-col gap-1">
-              <button
-                type="button"
-                aria-expanded={terminalOpen}
-                onClick={() => setTerminalOpen(open => !open)}
-                className={cn('relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] font-semibold', terminalActive ? 'bg-[#3A3A3A] text-white' : 'text-[#BFC1C4] transition-colors hover:bg-[#303030] hover:text-white')}
-              >
-                <MonitorSmartphone size={17}/>
-                <span>Terminal</span>
-                {terminalOpen ? <ChevronDown size={15} className="ml-auto"/> : <ChevronRight size={15} className="ml-auto"/>}
-              </button>
-              {terminalOpen && <div className="flex flex-col gap-1">
-                {renderNavLink(navItems.find(navItem => navItem.id === 'terminals')! , false)}
-                {terminalItems.map(child => renderNavLink(child, true))}
-              </div>}
-            </div>
+            if (item.id === 'campaigns' || item.id === 'terminals' || item.id === 'compliance') return null
+            if (item.id !== 'customers') return renderNavLink(item)
+            // Opens Customers, or Campaigns for someone who may only see campaigns.
+            const to = canOpen(paths.customers) ? paths.customers : paths.campaigns
+            return renderNavLink({ ...item, to }, false, onRoute(pathname, customerRoutes))
           })}
         </nav>
         <p className="mb-2 mt-6 border-t border-[#3E3E3E] px-3 pt-5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#A9AAAC]">Create &amp; sell</p>
@@ -157,12 +143,12 @@ export function Sidebar() {
         </button>}
         */}
         <button type="button" onClick={model.openHelp} className={footerLink}><HelpCircle size={17}/> Help & support</button>
-        {canOpen(paths.accounts) || canOpen(paths.compliance) ? <div className="flex flex-col gap-1">
+        {canOpen(paths.accounts) || canOpen(paths.compliance) || canOpen(paths.terminals) ? <div className="flex flex-col gap-1">
           <button
             type="button"
             aria-expanded={settingsOpen}
             onClick={() => setSettingsOpen(open => !open)}
-            className={cn(footerLink, 'justify-start', pathname === paths.accounts || pathname === paths.compliance ? 'bg-[#303030] text-white' : '')}
+            className={cn(footerLink, 'justify-start', onRoute(pathname, settingsRoutes) ? 'bg-[#303030] text-white' : '')}
           >
             <Settings size={17}/>
             <span>Settings</span>
@@ -170,7 +156,8 @@ export function Sidebar() {
           </button>
           {settingsOpen && <div className="flex flex-col gap-1">
             {canOpen(paths.accounts) && <button type="button" onClick={model.openSettings} className={cn(footerLink, 'py-2 pl-9')}>Account settings</button>}
-            {renderNavLink(navItems.find(item => item.id === 'compliance')!, true)}
+            {renderNavLink(navItem('terminals'), true)}
+            {renderNavLink(navItem('compliance'), true)}
           </div>}
         </div> : null}
         <AccountBlock model={model}/>

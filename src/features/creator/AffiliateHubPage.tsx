@@ -1,8 +1,10 @@
 import { ArrowRight, BookOpen, Globe, Search, ShieldCheck, Users } from 'lucide-react'
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 import { KitEmpty } from '@/components/ui/KitExtras'
 import { KitPage, KitPageHeader } from '@/components/ui/KitPage'
 import { useFormatMoney } from '@/hooks/useFormatMoney'
+import { creatorPreviewPath } from '@/routes/paths'
 import { comingSoon } from './comingSoon'
 import { CreatorHero, heroPrimary, heroSecondary, ProductArt } from './components/CreatorBits'
 import { AFFILIATE_PRODUCTS, AFFILIATE_STATS } from './data'
@@ -11,6 +13,7 @@ const compact = (amount: number) => (amount >= 1_000_000 ? `₦${(amount / 1_000
 
 /** Affiliate hub: let partners sell your products for a commission, or promote others'. Sample data for now (./data). */
 export default function AffiliateHubPage() {
+  const navigate = useNavigate()
   const money = useFormatMoney()
   const [query, setQuery] = useState('')
   const term = query.trim().toLowerCase()
@@ -18,7 +21,7 @@ export default function AffiliateHubPage() {
 
   return <KitPage>
     <KitPageHeader title="Affiliate hub" subtitle="Grow sales through the MyCliq creator network."
-      actions={<button type="button" onClick={() => comingSoon('Your storefront')} className="inline-flex items-center gap-2 self-start rounded-lg border border-border bg-white px-3.5 py-2 text-[11px] font-extrabold hover:bg-muted md:self-auto">View storefront <Globe size={13}/></button>}/>
+      actions={<button type="button" onClick={() => navigate(creatorPreviewPath('ebook'))} className="inline-flex items-center gap-2 self-start rounded-lg border border-border bg-white px-3.5 py-2 text-[11px] font-extrabold hover:bg-muted md:self-auto">View storefront <Globe size={13}/></button>}/>
 
     <CreatorHero
       chip="MyCliq Affiliate Network"

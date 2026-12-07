@@ -40,4 +40,11 @@ export const paths = {
   creatorHome: '/creator',
   creatorProducts: '/creator/products',
   affiliateHub: '/creator/affiliate',
+  /** Product builder: `/creator/products/new/ebook` or `/creator/products/new/course`. */
+  creatorBuilder: '/creator/products/new/:kind',
+  /** The sales page as buyers will see it, full screen: `/creator/preview/ebook`. */
+  creatorPreview: '/creator/preview/:kind',
 } as const
+
+export const creatorBuilderPath = (kind: 'ebook' | 'course') => paths.creatorBuilder.replace(':kind', kind)
+export const creatorPreviewPath = (kind: 'ebook' | 'course') => paths.creatorPreview.replace(':kind', kind)

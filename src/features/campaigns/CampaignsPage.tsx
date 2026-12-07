@@ -1,3 +1,4 @@
+import { ManageCustomersTabs } from '@/components/layout/ManageCustomersTabs'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { Mail, MessageSquare, Plus, Search, Settings, Users, Zap } from 'lucide-react'
@@ -146,6 +147,7 @@ export default function CampaignsPage() {
   const filtered = (campaigns.data ?? []).filter(campaign => `${campaign.name} ${campaign.title} ${campaign.message} ${campaign.channel}`.toLowerCase().includes(search.trim().toLowerCase()))
 
   return <KitPage>
+    <ManageCustomersTabs/>
     <KitPageHeader title="Campaigns" subtitle="Send SMS and email campaigns to your customers." actions={<div className="flex flex-wrap gap-2">
       {canManageCampaigns && <KitButton variant="secondary" onClick={() => navigate(paths.campaignFund)}><Zap size={14}/>Get credits</KitButton>}
       {canManageCampaigns && <KitButton onClick={() => navigate(paths.campaignNew)}><Plus size={14}/>Create campaign</KitButton>}
