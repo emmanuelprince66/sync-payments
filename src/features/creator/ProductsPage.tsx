@@ -1,14 +1,14 @@
-import { ArrowRight, Globe, Sparkles } from 'lucide-react'
+import { ArrowRight, BarChart3, Globe, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { KitPage, KitPageHeader } from '@/components/ui/KitPage'
 import { KitButton } from '@/components/ui/PaymentKit'
 import { useFormatMoney } from '@/hooks/useFormatMoney'
 import { cn } from '@/lib/cn'
-import { creatorBuilderPath, creatorPreviewPath } from '@/routes/paths'
+import { creatorBuilderPath, creatorPreviewPath, creatorProductSalesPath } from '@/routes/paths'
 import { ProductArt } from './components/CreatorBits'
 import { NewProductModal } from './components/NewProductModal'
-import { PRODUCTS } from './data'
+import { PRODUCTS, productTotals } from './data'
 
 /** Products & courses: every digital product with its status, price and sales. Sample data for now (./data). */
 export default function ProductsPage() {
@@ -31,6 +31,7 @@ export default function ProductsPage() {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 xl:grid-cols-3">
       {PRODUCTS.map(product => {
         const course = product.kind === 'course'
+        const totals = productTotals(product.id)
         return <article key={product.id} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-white">
           <div className="relative">
             <ProductArt kind={product.kind} title={product.title}/>
@@ -42,11 +43,16 @@ export default function ProductsPage() {
             <p className="mt-1 text-[10px] text-muted-foreground">{product.summary}</p>
             <div className="mt-auto flex items-end justify-between gap-3 pt-5">
               <p className="text-sm font-extrabold">{course ? `${product.progress}% complete` : money(product.price)}</p>
-              <p className="text-[9px] text-muted-foreground">{course ? `${product.lessons} lessons` : `${product.sales} sales`}</p>
+              <p className="text-[9px] text-muted-foreground">{course ? `${product.lessons} lessons` : `${totals.sales} sales · ${money(totals.revenue)}`}</p>
             </div>
-            <button type="button" onClick={() => navigate(course ? creatorBuilderPath('course') : creatorPreviewPath('ebook'))} className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-border text-[11px] font-extrabold hover:bg-muted">
-              {course ? 'Continue building' : <>Preview sales page <Globe size={13}/></>}
-            </button>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => navigate(creatorProductSalesPath(product.id))} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary text-[11px] font-extrabold text-white hover:bg-black">
+                <BarChart3 size={13}/>View sales
+              </button>
+              <button type="button" onClick={() => navigate(course ? creatorBuilderPath('course') : creatorPreviewPath('ebook'))} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border text-[11px] font-extrabold hover:bg-muted">
+                {course ? 'Continue building' : <>Sales page <Globe size={13}/></>}
+              </button>
+            </div>
           </div>
         </article>
       })}

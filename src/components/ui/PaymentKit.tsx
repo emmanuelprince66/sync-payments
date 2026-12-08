@@ -27,6 +27,7 @@ const statusStyles: Record<string, string> = {
   'Awaiting approval': 'bg-[#FFF7DF] text-[#8F5F00]',
   Scheduled: 'bg-[#E8F2FF] text-[#1367D8]',
   Reversed: 'bg-[#FFF0F0] text-[#C72D34]',
+  Refunded: 'bg-[#FFF0F0] text-[#C72D34]',
   Rejected: 'bg-[#FFF0F0] text-[#C72D34]',
   Failed: 'bg-[#FFF0F0] text-[#C72D34]',
 }

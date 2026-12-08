@@ -42,9 +42,12 @@ export const paths = {
   affiliateHub: '/creator/affiliate',
   /** Product builder: `/creator/products/new/ebook` or `/creator/products/new/course`. */
   creatorBuilder: '/creator/products/new/:kind',
+  /** One product's sales and transactions: `/creator/products/p1/sales`. */
+  creatorProductSales: '/creator/products/:productId/sales',
   /** The sales page as buyers will see it, full screen: `/creator/preview/ebook`. */
   creatorPreview: '/creator/preview/:kind',
 } as const
 
 export const creatorBuilderPath = (kind: 'ebook' | 'course') => paths.creatorBuilder.replace(':kind', kind)
+export const creatorProductSalesPath = (productId: string) => paths.creatorProductSales.replace(':productId', productId)
 export const creatorPreviewPath = (kind: 'ebook' | 'course') => paths.creatorPreview.replace(':kind', kind)
