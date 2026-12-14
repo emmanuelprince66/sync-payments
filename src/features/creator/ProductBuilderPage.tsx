@@ -1,5 +1,6 @@
-import { ArrowLeft, ArrowRight, BookOpen, Check, Globe, Play, Sparkles } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, Check, Globe, Loader2, Play, Sparkles } from 'lucide-react'
 import { Navigate, useParams } from 'react-router'
+import { KitEmpty } from '@/components/ui/KitExtras'
 import { KitButton } from '@/components/ui/PaymentKit'
 import { cn } from '@/lib/cn'
 import { paths } from '@/routes/paths'
@@ -18,28 +19,36 @@ function Builder({ builder: kind }: { builder: 'ebook' | 'course' }) {
   const builder = useProductBuilder(kind)
   const ebook = kind === 'ebook'
   return <div className="mx-auto w-full max-w-[1180px] px-4 pb-10 pt-4 sm:px-6 lg:px-8">
-    <header className="sticky top-0 z-20 -mx-4 mb-6 flex flex-wrap items-center gap-3 border-b border-border bg-[#F7F7F7]/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+    <header className="sticky top-[76px] z-10 -mx-4 mb-6 flex flex-wrap items-center gap-3 border-b border-border bg-[#F7F7F7]/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
       <button type="button" onClick={builder.close} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-extrabold text-muted-foreground hover:bg-white hover:text-foreground"><ArrowLeft size={14}/>Back to products</button>
       <div className="min-w-0 flex-1 border-l border-border pl-3">
         <span className="block text-[9px] font-extrabold uppercase tracking-[.14em] text-muted-foreground">{ebook ? 'E-book builder' : 'Course builder'}</span>
         <b className="block truncate text-sm">{builder.draft.title || 'Untitled product'}</b>
       </div>
-      <span className="hidden rounded-full bg-[#FFF3DF] px-2.5 py-1 text-[9px] font-extrabold text-[#9A5B00] sm:inline-block">Draft</span>
-      <KitButton variant="secondary" onClick={builder.openPreview}><Globe size={13}/>Preview</KitButton>
-      <KitButton onClick={builder.publish}>Publish <ArrowRight size={13}/></KitButton>
+      {builder.draft.status === 'PUBLISHED'
+        ? <span className="hidden rounded-full bg-[#E8F7EF] px-2.5 py-1 text-[9px] font-extrabold text-[#187A42] sm:inline-block">Published</span>
+        : <span className="hidden rounded-full bg-[#FFF3DF] px-2.5 py-1 text-[9px] font-extrabold text-[#9A5B00] sm:inline-block">Draft</span>}
+      <KitButton variant="secondary" onClick={builder.openPreview} disabled={builder.loading}><Globe size={13}/>Preview</KitButton>
+      <KitButton onClick={() => void builder.publish()} loading={builder.publishing} disabled={builder.loading || builder.saving}>{builder.draft.status === 'PUBLISHED' ? 'Save changes' : 'Publish'} <ArrowRight size={13}/></KitButton>
     </header>
 
     <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
       <StepsAside builder={builder}/>
       <main className="min-w-0 rounded-2xl border border-border bg-white p-5 sm:p-8">
-        {builder.step === 'content' && <ContentStep builder={builder}/>}
-        {builder.step === 'pricing' && <PricingStep builder={builder}/>}
-        {builder.step === 'design' && <DesignStep builder={builder}/>}
-        {builder.step === 'reviews' && <ReviewsStep builder={builder}/>}
-        <footer className="mt-8 flex justify-between gap-3 border-t border-border pt-5">
-          <KitButton variant="secondary" disabled={builder.stepIndex === 0} onClick={builder.back}>Back</KitButton>
-          <KitButton onClick={builder.next}>{builder.isLast ? <>Preview storefront <Globe size={13}/></> : <>Save and continue <ArrowRight size={13}/></>}</KitButton>
-        </footer>
+        {builder.loadError
+          ? <KitEmpty title="We couldn’t open this product" note={builder.loadError} action={<KitButton onClick={builder.close}>Back to products</KitButton>}/>
+          : builder.loading
+            ? <div className="grid min-h-[320px] place-items-center text-muted-foreground"><Loader2 size={22} className="animate-spin"/></div>
+            : <>
+              {builder.step === 'content' && <ContentStep builder={builder}/>}
+              {builder.step === 'pricing' && <PricingStep builder={builder}/>}
+              {builder.step === 'design' && <DesignStep builder={builder}/>}
+              {builder.step === 'reviews' && <ReviewsStep builder={builder}/>}
+              <footer className="mt-8 flex justify-between gap-3 border-t border-border pt-5">
+                <KitButton variant="secondary" disabled={builder.stepIndex === 0 || builder.saving} onClick={builder.back}>Back</KitButton>
+                <KitButton onClick={() => void builder.next()} loading={builder.saving && !builder.publishing}>{builder.isLast ? <>{builder.live ? 'Save and preview' : 'Preview storefront'} <Globe size={13}/></> : <>Save and continue <ArrowRight size={13}/></>}</KitButton>
+              </footer>
+            </>}
       </main>
     </div>
   </div>
@@ -47,7 +56,7 @@ function Builder({ builder: kind }: { builder: 'ebook' | 'course' }) {
 
 function StepsAside({ builder }: { builder: ProductBuilder }) {
   const ebook = builder.kind === 'ebook'
-  return <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
+  return <aside className="min-w-0 lg:sticky lg:top-[164px] lg:self-start">
     <div className="hidden rounded-2xl border border-border bg-white p-5 lg:block">
       <span className={cn('grid h-11 w-11 place-items-center rounded-xl', ebook ? 'bg-[#FFF1E0] text-[#C25E00]' : 'bg-[#E8F2FF] text-[#1367D8]')}>{ebook ? <BookOpen size={20}/> : <Play size={20}/>}</span>
       <h2 className="mt-4 text-lg font-medium leading-snug">{ebook ? 'Create your e-book' : 'Build your course'}</h2>

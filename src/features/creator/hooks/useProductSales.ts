@@ -1,9 +1,13 @@
 import { useMemo, useState } from 'react'
+import { isCreatorLive, useCreatorAudience, useCreatorProduct } from '@/api/creator'
+import { useDebounce } from '@/hooks/useDebounce'
+import { formatMoney } from '@/lib/money'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { useFormatMoney } from '@/hooks/useFormatMoney'
 import { isoDay } from '@/lib/format'
-import { creatorBuilderPath, creatorPreviewPath, paths } from '@/routes/paths'
+import { creatorBuilderPath, paths } from '@/routes/paths'
+import { useOpenStorefront } from '../previewTab'
 import { PRODUCT_SALES, PRODUCT_VISITS, PRODUCTS, type ProductSale, type SaleStatus } from '../data'
 
 export type SalesFilter = 'ALL' | SaleStatus | 'AFFILIATE'
@@ -22,7 +26,9 @@ const CHART_DAYS = 14
 export function useProductSales(productId: string | undefined) {
   const navigate = useNavigate()
   const money = useFormatMoney()
-  const product = PRODUCTS.find(item => item.id === productId) ?? null
+  const live = isCreatorLive()
+  const openStorefront = useOpenStorefront(live)
+  const product = live ? null : PRODUCTS.find(item => item.id === productId) ?? null
   const sales = useMemo(() => (product ? PRODUCT_SALES[product.id] ?? [] : []), [product])
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<SalesFilter>('ALL')
@@ -89,7 +95,33 @@ export function useProductSales(productId: string | undefined) {
     URL.revokeObjectURL(link.href)
   }
 
+  // Live: the product's own totals, and its paying customers from the audience endpoint (no order list yet).
+  const liveProduct = useCreatorProduct(live ? productId ?? null : null)
+  const [buyerSearch, setBuyerSearch] = useState('')
+  const [buyerPage, setBuyerPage] = useState(1)
+  const buyerTerm = useDebounce(buyerSearch, 400)
+  const buyers = useCreatorAudience({ productId, status: 'Customer', search: buyerTerm || undefined, page: buyerPage }, live && Boolean(productId))
+  const liveInfo = liveProduct.data && {
+    product: liveProduct.data,
+    kind: liveProduct.data.type === 'COURSE' ? 'course' as const : 'ebook' as const,
+    price: formatMoney(liveProduct.data.price, liveProduct.data.currency),
+    sales: liveProduct.data.salesCount.toLocaleString(),
+    net: formatMoney(liveProduct.data.netRevenue, liveProduct.data.currency),
+    kpis: buyers.data?.kpis,
+    buyers: buyers.data?.people ?? [],
+    buyersTotal: buyers.data?.total ?? 0,
+    buyersLoading: buyers.isLoading,
+  }
+
   return {
+    live,
+    liveLoading: live && liveProduct.isLoading,
+    liveError: live && liveProduct.isError ? liveProduct.error.message : '',
+    liveInfo: liveInfo || null,
+    buyerSearch,
+    setBuyerSearch: (value: string) => { setBuyerSearch(value); setBuyerPage(1) },
+    buyerPage,
+    setBuyerPage,
     product,
     hasSales: sales.length > 0,
     summary,
@@ -105,8 +137,10 @@ export function useProductSales(productId: string | undefined) {
     exportCsv,
     money,
     back: () => navigate(paths.creatorProducts),
-    preview: () => navigate(creatorPreviewPath(product?.kind === 'course' ? 'course' : 'ebook')),
-    edit: () => navigate(creatorBuilderPath(product?.kind === 'course' ? 'course' : 'ebook')),
+    preview: () => openStorefront(liveProduct.data?.slug ?? '', product?.kind === 'course' ? 'course' : 'ebook'),
+    edit: () => navigate(live && liveProduct.data
+      ? `${creatorBuilderPath(liveProduct.data.type === 'COURSE' ? 'course' : 'ebook')}?id=${liveProduct.data.id}`
+      : creatorBuilderPath(product?.kind === 'course' ? 'course' : 'ebook')),
   }
 }
 

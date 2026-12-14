@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, FileText, Play, ShieldCheck, Sparkles, Star, X } from 'lucide-react'
+import { ArrowRight, Check, FileText, Play, ShieldCheck, Sparkles, Star, X } from 'lucide-react'
 import { useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -9,6 +9,7 @@ import { formatMoney } from '@/lib/money'
 import { safeHtml } from '@/lib/safeHtml'
 import { creatorBuilderPath, paths } from '@/routes/paths'
 import { isBuilderKind, useCreatorDrafts, type BuilderKind } from './draftStore'
+import { receivePreview } from './previewTab'
 
 const GALLERY_CAPTIONS = ['Front cover', 'Book in context', 'Inside the guide']
 
@@ -19,6 +20,12 @@ const GALLERY_CAPTIONS = ['Front cover', 'Book in context', 'Inside the guide']
 export default function StorefrontPreviewPage() {
   const { kind } = useParams()
   if (!isBuilderKind(kind)) return <Navigate to={paths.creatorProducts} replace/>
+  return <Received kind={kind}/>
+}
+
+/** Opened in its own tab: load the draft the builder handed over before drawing anything. */
+function Received({ kind }: { kind: BuilderKind }) {
+  useState(() => receivePreview(kind))
   return <Storefront kind={kind}/>
 }
 
@@ -37,6 +44,10 @@ function Storefront({ kind }: { kind: BuilderKind }) {
   const approved = draft.reviews.filter(review => review.status === 'approved')
   const price = formatMoney(draft.price, draft.currency)
   const accentStyle = { '--accent': draft.accent } as CSSProperties
+  // In its own tab, go back to the builder tab; opened directly, go to the builder here.
+  const keepEditing = () => {
+    if (window.opener && !window.opener.closed) { window.opener.focus(); window.close() } else navigate(creatorBuilderPath(kind))
+  }
   const buy = () => toast.info('This is a preview', { description: 'Buyers will pay here once the product is published.' })
   const join = (event: FormEvent) => { event.preventDefault(); setJoined(true) }
   const eyebrow = 'text-[10px] font-extrabold uppercase tracking-[.18em] text-[var(--accent)]'
@@ -47,8 +58,8 @@ function Storefront({ kind }: { kind: BuilderKind }) {
 
   return <div style={accentStyle} className={cn('min-h-dvh', surface)}>
     <div className="sticky top-0 z-30 flex items-center justify-center gap-2 bg-[var(--accent)] px-4 py-2 text-center text-[11px] font-extrabold text-white">
-      Preview · this is how buyers will see your page
-      <button type="button" onClick={() => navigate(creatorBuilderPath(kind))} className="ml-2 rounded-md bg-white/20 px-2 py-0.5 hover:bg-white/30">Keep editing</button>
+      {draft.status === 'PUBLISHED' ? 'Preview · this is how buyers see your page' : 'Draft preview · buyers can’t see this yet. Click Publish in the builder to make it live.'}
+      <button type="button" onClick={keepEditing} className="ml-2 rounded-md bg-white/20 px-2 py-0.5 hover:bg-white/30">Back to editing</button>
     </div>
 
     <nav className={cn('mx-auto flex max-w-[1120px] items-center gap-4 px-5 py-5', bold ? '' : 'border-b border-[#E9DDCB]')}>
@@ -58,7 +69,6 @@ function Storefront({ kind }: { kind: BuilderKind }) {
         <a href="#learn" className="hover:text-[var(--accent)]">What you’ll learn</a>
         {approved.length > 0 && <a href="#reviews" className="hover:text-[var(--accent)]">Reviews</a>}
       </div>
-      <button type="button" onClick={() => navigate(paths.creatorProducts)} className={cn('ml-auto inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-[11px] font-extrabold md:ml-0', bold ? 'border-white/20 hover:bg-white/10' : 'border-[#E9DDCB] bg-white hover:bg-[#F6EFE4]')}><ArrowLeft size={13}/>Back to studio</button>
     </nav>
 
     <main>
@@ -68,7 +78,7 @@ function Storefront({ kind }: { kind: BuilderKind }) {
           <h1 className={cn('mt-4 text-4xl leading-[1.05] sm:text-5xl', heading)}>{draft.promise || draft.title}</h1>
           <div className={cn('rich-copy mt-5 text-sm leading-7', muted)} dangerouslySetInnerHTML={{ __html: safeHtml(draft.about) }}/>
           <div className="mt-6 flex items-center gap-3">
-            <img src={author.image} alt={author.name} className="h-11 w-11 rounded-full object-cover"/>
+            <AuthorPhoto src={author.image} name={author.name} className="h-11 w-11 rounded-full text-sm"/>
             <div><b className="block text-xs">{ebook ? 'Written' : 'Taught'} by {author.name}</b><small className={cn('text-[10px]', muted)}>{author.role}</small></div>
           </div>
           <div className="mt-7 flex flex-wrap items-center gap-4">
@@ -120,7 +130,7 @@ function Storefront({ kind }: { kind: BuilderKind }) {
 
       <section className={cn(bold ? 'bg-white/5' : 'bg-[#F4EADB]')}>
         <div className="mx-auto grid max-w-[1120px] items-center gap-8 px-5 py-14 md:grid-cols-[280px_minmax(0,1fr)]">
-          <img src={author.image} alt={author.name} className="h-72 w-full rounded-2xl object-cover shadow-xl md:h-80"/>
+          <AuthorPhoto src={author.image} name={author.name} className="h-72 w-full rounded-2xl text-6xl shadow-xl md:h-80"/>
           <div>
             <span className={eyebrow}>About the {ebook ? 'author' : 'teacher'}</span>
             <h2 className={cn('mt-3 text-3xl leading-tight', heading)}>{author.name} helps thoughtful creators become unmistakable.</h2>
@@ -232,4 +242,12 @@ function RelatedCard({ card, muted, icon, tag, title, note }: { card: string; mu
     <span className="grid h-20 w-20 shrink-0 place-items-center rounded-xl bg-[var(--accent)] text-white">{icon}</span>
     <div className="min-w-0"><span className="text-[9px] font-extrabold uppercase tracking-[.14em] text-[var(--accent)]">{tag}</span><h3 className="mt-1 truncate text-sm font-extrabold">{title}</h3><p className={cn('mt-0.5 text-[11px]', muted)}>{note}</p></div>
   </article>
+}
+
+/** The author's photo, or their initials when there is none yet or the link doesn't load. */
+function AuthorPhoto({ src, name, className }: { src: string; name: string; className: string }) {
+  const [failed, setFailed] = useState('')
+  const initials = name.split(/\s+/).filter(Boolean).map(part => part[0]).join('').slice(0, 2).toUpperCase() || '?'
+  if (!src || failed === src) return <span role="img" aria-label={name} className={cn('grid shrink-0 place-items-center bg-[var(--accent)] font-extrabold text-white', className)}>{initials}</span>
+  return <img src={src} alt={name} onError={() => setFailed(src)} className={cn('shrink-0 object-cover', className)}/>
 }

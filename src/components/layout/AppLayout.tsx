@@ -14,7 +14,8 @@ export function AppLayout() {
   usePermissionsSync()
   return <div className="flex h-[100dvh] overflow-hidden bg-background text-foreground">
     <Sidebar/>
-    <div className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
+    {/* relative: hidden inputs (file pickers use sr-only, which is absolute) stay inside this scroller, so focusing one never scrolls the whole window. */}
+    <div className="relative min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
       <Topbar/>
       <main><Suspense fallback={<PageLoader/>}><Outlet/></Suspense></main>
     </div>

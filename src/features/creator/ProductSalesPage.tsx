@@ -1,4 +1,4 @@
-import { ArrowLeft, BadgePercent, Download, Globe, Link2, PenLine, Receipt, RotateCcw, ShoppingBag, TrendingUp, Users } from 'lucide-react'
+import { ArrowLeft, BadgePercent, Download, Globe, Link2, Loader2, PenLine, Receipt, RotateCcw, ShoppingBag, TrendingUp, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useParams } from 'react-router'
 import { KitEmpty, KitFilterPills, KitModal, KitSearch, StatTile } from '@/components/ui/KitExtras'
@@ -7,6 +7,7 @@ import { SampleDataBadge } from '@/components/ui/misc'
 import { KitButton, StatusPill } from '@/components/ui/PaymentKit'
 import { cn } from '@/lib/cn'
 import { initials } from '@/lib/format'
+import { formatMoney } from '@/lib/money'
 import { ProductArt } from './components/CreatorBits'
 import type { ProductSale } from './data'
 import { SALES_FILTERS, useProductSales, type ProductSalesModel } from './hooks/useProductSales'
@@ -18,6 +19,8 @@ export default function ProductSalesPage() {
   const { productId } = useParams()
   const page = useProductSales(productId)
   const { product } = page
+
+  if (page.live) return <LiveProductSales page={page}/>
 
   if (!product) return <KitPage>
     <KitEmpty icon={<ShoppingBag size={18}/>} title="We couldn't find this product" note="It may have been removed." action={<KitButton onClick={page.back}>Back to products</KitButton>}/>
@@ -130,6 +133,66 @@ function Sales({ page }: { page: ProductSalesModel }) {
         </>}
     </section>
   </>
+}
+
+/** Live: the product's totals and its paying customers (the backend has no per-order list yet). */
+function LiveProductSales({ page }: { page: ProductSalesModel }) {
+  const info = page.liveInfo
+  if (page.liveLoading) return <KitPage><div className="grid min-h-[320px] place-items-center text-muted-foreground"><Loader2 size={22} className="animate-spin"/></div></KitPage>
+  if (!info) return <KitPage>
+    <KitEmpty icon={<ShoppingBag size={18}/>} title="We couldn’t open this product" note={page.liveError || 'It may have been removed.'} action={<KitButton onClick={page.back}>Back to products</KitButton>}/>
+  </KitPage>
+  const { product } = info
+  const pages = Math.max(1, Math.ceil(info.buyersTotal / 20))
+  return <KitPage>
+    <button type="button" onClick={page.back} className="inline-flex items-center gap-1.5 self-start rounded-lg px-2 py-1.5 text-[11px] font-extrabold text-muted-foreground hover:bg-white hover:text-foreground"><ArrowLeft size={14}/>Products & courses</button>
+
+    <section className="flex flex-col gap-5 rounded-2xl border border-border bg-white p-5 sm:flex-row sm:items-center sm:p-6">
+      {product.cover
+        ? <div className="h-[140px] w-full shrink-0 overflow-hidden rounded-xl bg-[#EFE8DC] sm:w-[180px]"><img src={product.cover} alt="" className="block h-full w-full object-contain p-3"/></div>
+        : <ProductArt kind={info.kind} title={product.title} size="banner" className="w-full shrink-0 rounded-xl sm:w-[180px]"/>}
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[9px] font-extrabold uppercase tracking-[.12em] text-brand">{info.kind === 'course' ? 'Course' : 'E-book'}</span>
+          <span className={cn('rounded-full px-2 py-0.5 text-[9px] font-extrabold', product.status === 'PUBLISHED' ? 'bg-[#E8F7EF] text-[#187A42]' : 'bg-[#FFF3DF] text-[#9A5B00]')}>{product.status === 'PUBLISHED' ? 'Published' : product.status === 'ARCHIVED' ? 'Archived' : 'Draft'}</span>
+        </div>
+        <h1 className="mt-2 text-xl font-extrabold tracking-[-0.02em] sm:text-2xl">{product.title}</h1>
+        <p className="mt-1 text-xs text-muted-foreground">{product.promise}</p>
+        <p className="mt-3 text-sm font-extrabold">{info.price} <span className="text-[10px] font-semibold text-muted-foreground">per copy</span></p>
+      </div>
+      <KitButton variant="secondary" onClick={page.edit}><PenLine size={13}/>Edit product</KitButton>
+    </section>
+
+    <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3 sm:gap-4 lg:grid-cols-4">
+      <StatTile label="You earned" value={info.net} note="After fees and affiliate commission" icon={TrendingUp}/>
+      <StatTile label="Copies sold" value={info.sales} note="Completed payments" icon={ShoppingBag} tone="blue"/>
+      <StatTile label="Page visitors" value={(info.kpis?.visitors ?? 0).toLocaleString()} note={`${(info.kpis?.clickedBuy ?? 0).toLocaleString()} clicked buy`} icon={Users} tone="amber"/>
+      <StatTile label="Conversion" value={`${(info.kpis?.conversion ?? 0).toFixed(1)}%`} note={`${(info.kpis?.interested ?? 0).toLocaleString()} showed interest`} icon={BadgePercent}/>
+    </div>
+
+    <section className="overflow-hidden rounded-2xl border border-border bg-white">
+      <div className="flex flex-col gap-3 border-b border-border p-4 md:flex-row md:items-center">
+        <div className="min-w-0 flex-1"><h2 className="text-sm font-extrabold">Buyers</h2><p className="mt-0.5 text-[11px] text-muted-foreground">Everyone who paid for this product</p></div>
+        <KitSearch value={page.buyerSearch} onChange={page.setBuyerSearch} placeholder="Search name or email"/>
+      </div>
+      {info.buyersLoading
+        ? <div className="grid min-h-[160px] place-items-center text-muted-foreground"><Loader2 size={20} className="animate-spin"/></div>
+        : !info.buyers.length
+          ? <KitEmpty className="py-12" icon={<Receipt size={18}/>} title={page.buyerSearch ? 'No buyers match' : 'No sales yet'} note={page.buyerSearch ? 'Try another name or email.' : product.status === 'PUBLISHED' ? 'Share your product link. Every buyer will show up here.' : 'Publish this product and share its link to start selling.'}/>
+          : <ul className="divide-y divide-border">
+            {info.buyers.map(buyer => <li key={`${buyer.email}-${buyer.lastActivity}`} className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-[9px] font-extrabold text-brand">{initials(buyer.name || buyer.email)}</span>
+              <div className="min-w-0 flex-1"><p className="truncate text-xs font-extrabold">{buyer.name || buyer.email}</p><p className="truncate text-[10px] text-muted-foreground">{buyer.email}{buyer.source ? ` · ${buyer.source}` : ''}</p></div>
+              <div className="shrink-0 text-right"><p className="text-xs font-extrabold">{formatMoney(buyer.spent, buyer.currency)}</p><p className="text-[10px] text-muted-foreground">{buyer.lastActivity ? when(buyer.lastActivity) : ''}</p></div>
+            </li>)}
+          </ul>}
+      {pages > 1 && <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 text-[11px] font-bold">
+        <KitButton variant="secondary" disabled={page.buyerPage <= 1} onClick={() => page.setBuyerPage(page.buyerPage - 1)}>Previous</KitButton>
+        <span className="text-muted-foreground">Page {page.buyerPage} of {pages}</span>
+        <KitButton variant="secondary" disabled={page.buyerPage >= pages} onClick={() => page.setBuyerPage(page.buyerPage + 1)}>Next</KitButton>
+      </div>}
+    </section>
+  </KitPage>
 }
 
 function SourceRow({ icon, tone, label, count, amount }: { icon: ReactNode; tone: string; label: string; count: number; amount: string }) {

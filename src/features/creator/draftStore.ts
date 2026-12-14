@@ -1,9 +1,12 @@
 import { create } from 'zustand'
+import { isCreatorLive } from '@/api/creator'
+import { env } from '@/config/env'
 import sampleCover from './assets/sample-cover.jpg'
 
 /**
  * The product builder's working copy, shared with the storefront preview so edits show there at once.
- * Kept in memory only: there is no backend for digital products yet, so nothing here is saved or published.
+ * With the creator API off (sample mode) it lives in memory only. Live, hooks/useProductBuilder loads a saved
+ * product into it and saves it back; files picked here wait in `pending*` until that save uploads them.
  */
 
 export type BuilderKind = 'ebook' | 'course'
@@ -14,12 +17,25 @@ export type CourseModule = { id: string; title: string; url: string }
 export type Review = { id: string; initials: string; name: string; text: string; rating: number; status: 'pending' | 'approved' | 'hidden' }
 
 export type ProductDraft = {
+  /** The saved product's id once it exists on the backend (live mode). */
+  id: string
+  slug: string
+  status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'
   title: string
   promise: string
   /** Formatted text (bold, italics, paragraphs, bullet lists), cleaned by safeHtml before it is shown. */
   about: string
   images: string[]
+  /** Backend media id for each image ('' until uploaded). */
+  mediaIds: string[]
+  /** Images picked but not uploaded yet, keyed by their preview URL. */
+  pendingImages: Record<string, File>
+  /** Saved images the creator replaced or removed: deleted on the next save. */
+  removedMedia: string[]
   fileName: string
+  pendingFile: File | null
+  previewName: string
+  pendingPreview: File | null
   highlights: Highlight[]
   modules: CourseModule[]
   currency: string
@@ -30,9 +46,12 @@ export type ProductDraft = {
   accent: string
   collectReviews: boolean
   reviews: Review[]
+  bnpl: boolean
+  affiliateEnabled: boolean
+  affiliateCommission: number
 }
 
-export type AuthorProfile = { name: string; role: string; bio: string; image: string }
+export type AuthorProfile = { name: string; role: string; bio: string; image: string; pendingImage: File | null; payCharges: boolean }
 
 export const CURRENCIES = ['NGN', 'USD', 'GBP', 'EUR', 'GHS'] as const
 
@@ -50,7 +69,15 @@ const sampleReviews = (): Review[] => [
   { id: 'r3', initials: 'EO', name: 'Esi O.', text: 'Chapter three changed the way I explain my studio’s value.', rating: 4.8, status: 'pending' },
 ]
 
-const shared = { currency: 'NGN', currencies: ['NGN', 'USD', 'GBP'], template: 'editorial' as StoreTemplate, accent: ACCENTS[0].hex, collectReviews: true }
+const shared = {
+  id: '', slug: '', status: 'DRAFT' as const,
+  currency: 'NGN', currencies: ['NGN', 'USD', 'GBP'], template: 'editorial' as StoreTemplate, accent: ACCENTS[0].hex, collectReviews: true,
+  mediaIds: [] as string[], pendingImages: {} as Record<string, File>, removedMedia: [] as string[], pendingFile: null, previewName: '', pendingPreview: null,
+  bnpl: false, affiliateEnabled: false, affiliateCommission: 20,
+}
+
+/** A blank product for the live builder: nothing pre-filled but the defaults. */
+export const blankDraft = (): ProductDraft => ({ ...shared, currencies: ['NGN'], title: '', promise: '', about: '', images: [], fileName: '', highlights: [{ title: '', detail: '' }], modules: [], price: 0, compareAt: 0, reviews: [] })
 
 const initialDrafts = (): Record<BuilderKind, ProductDraft> => ({
   ebook: {
@@ -93,28 +120,44 @@ type DraftState = {
   drafts: Record<BuilderKind, ProductDraft>
   /** Saved once and shown on every product page. */
   author: AuthorProfile
-  /** The creator's link handle: mycliq.link/{handle}/{slug}. */
+  /** The creator's link handle: creators.mycliq.ng/{handle}/{slug}. */
   handle: string
   update: (kind: BuilderKind, patch: Partial<ProductDraft>) => void
+  /** Which saved product each builder holds (live): a product id, or `new-ebook` / `new-course` before the first save. */
+  loaded: Record<BuilderKind, string | null>
+  replace: (kind: BuilderKind, draft: ProductDraft, loadedKey: string) => void
+  markLoaded: (kind: BuilderKind, loadedKey: string) => void
   updateAuthor: (patch: Partial<AuthorProfile>) => void
+  setHandle: (handle: string) => void
 }
 
 export const useCreatorDrafts = create<DraftState>(set => ({
   drafts: initialDrafts(),
-  author: {
+  // Live, the author and handle start empty and the creator's saved profile fills them: sample values must
+  // never be saved to a real profile (a first save used to store "amara" and the sample tagline).
+  author: isCreatorLive() ? { name: '', role: '', bio: '', image: '', pendingImage: null, payCharges: false } : {
     name: 'Amara Cole',
     role: 'Brand strategist · Teacher · Creator',
     bio: 'Amara is a brand strategist, educator, and founder of Amara Cole Studio. Over the last decade, she has helped more than 200 independent founders turn honest ideas into memorable brands—without losing the humanity that made their work special.',
     image: sampleCover,
+    pendingImage: null,
+    payCharges: false,
   },
-  handle: 'amara',
+  handle: isCreatorLive() ? '' : 'amara',
   update: (kind, patch) => set(state => ({ drafts: { ...state.drafts, [kind]: { ...state.drafts[kind], ...patch } } })),
+  loaded: { ebook: null, course: null },
+  replace: (kind, draft, loadedKey) => set(state => ({ drafts: { ...state.drafts, [kind]: draft }, loaded: { ...state.loaded, [kind]: loadedKey } })),
+  markLoaded: (kind, loadedKey) => set(state => ({ loaded: { ...state.loaded, [kind]: loadedKey } })),
   updateAuthor: patch => set(state => ({ author: { ...state.author, ...patch } })),
+  setHandle: handle => set({ handle }),
 }))
 
 export const slugify = (text: string) => text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'untitled'
 
+/** The creator site's address without https:// (creators.mycliq.ng; localhost:3001 when testing locally). */
+export const creatorSiteHost = env.creatorSiteUrl.replace(/^https?:\/\//, '')
+
 /** The creator's sellable link for a product (shown without https://). */
-export const productLink = (handle: string, kind: BuilderKind, title: string) => `mycliq.link/${handle}/${slugify(title || (kind === 'ebook' ? 'new-ebook' : 'new-course'))}`
+export const productLink = (handle: string, kind: BuilderKind, title: string, slug = '') => `${creatorSiteHost}/${handle || 'your-name'}/${slug || slugify(title || (kind === 'ebook' ? 'new-ebook' : 'new-course'))}`
 
 export const isBuilderKind = (value: unknown): value is BuilderKind => value === 'ebook' || value === 'course'
