@@ -1,5 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiRequest, mockDelay } from '@/lib/api-client'
+import { isoDay } from '@/lib/format'
+import { idempotencyHeader } from '@/lib/idempotency'
 import { expenseTransferFees } from '@/lib/transfer-fees'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useAuthStore } from '@/stores/auth-store'
@@ -20,6 +22,10 @@ import { queryKeys } from './query-keys'
  *  POST         expenses/business/{id}/budgets/         { category_id, year, total_budget_amount, duration_months }
  *  PATCH/DELETE expenses/business/{id}/budgets/{budget_id}/   (there is no GET for one budget)
  *  GET          expenses/business/{id}/categories/      spent + budget per category
+ *  GET          expenses/business/{id}/categories/{category_id}/?search=&page=&limit=&start_date=&end_date=
+ *                                                       results: { summary: { category_name, year, spent, transaction_count, purchased, purchase_count,
+ *                                                       budget: { id, year, total_budget_amount, duration_months, monthly_allocated_amount } | null,
+ *                                                       remaining, pct_used }, transactions: [...] }. Without dates it answers for TODAY only.
  *  GET          expenses/business/{id}/transactions/    logged expenses and transfers together
  *  GET          expenses/business/{id}/recent-activity/
  *  GET          expenses/business/{id}/spend-by-user/
@@ -386,6 +392,12 @@ const mockCategorySpend = (): CategorySpend[] => {
 
 // ─── Reads ──────────────────────────────────────────────────────────────────
 
+/**
+ * "All dates" spelled out. With no dates the expenses endpoints answer for TODAY only (sink found the same), so a
+ * business with months of expenses saw an empty list. Runs past today because an entry may be dated ahead.
+ */
+const everyDay = (startDate?: string, endDate?: string) => ({ startDate: startDate || '2020-01-01', endDate: endDate || `${new Date().getFullYear() + 1}-12-31` })
+
 const getExpenses = async (businessId: string, query: ExpenseQuery): Promise<ExpensesPageData> => {
   const limit = query.limit ?? EXPENSES_PAGE_SIZE
   if (!isLive()) {
@@ -397,8 +409,9 @@ const getExpenses = async (businessId: string, query: ExpenseQuery): Promise<Exp
   if (query.search) params.set('search', query.search)
   if (query.category) params.set('category', query.category)
   if (query.status) params.set('status', query.status)
-  if (query.startDate) params.set('start_date', query.startDate)
-  if (query.endDate) params.set('end_date', query.endDate)
+  const dates = everyDay(query.startDate, query.endDate)
+  params.set('start_date', dates.startDate)
+  params.set('end_date', dates.endDate)
   if (query.entryType) params.set('entry_type', query.entryType)
   const response = await apiRequest<unknown>(`expenses/business/${businessId}/?${params.toString()}`)
   const page = paginated(response, limit)
@@ -454,10 +467,71 @@ export const useCategorySpend = () => {
   return useQuery({ queryKey: [...queryKeys.expenses, 'categories', businessId], queryFn: () => getCategorySpend(businessId as string), enabled: !isLive() || Boolean(businessId) })
 }
 
+/** One category: its year so far, its budget (null when none is set) and the entries in the chosen dates. */
+export type CategoryDetail = {
+  name: string
+  spent: number
+  count: number
+  purchased: number
+  purchaseCount: number
+  budget: Budget | null
+  rows: Expense[]
+  total: number
+  pages: number
+}
+export type CategoryDetailQuery = { page: number; search: string; startDate: string; endDate: string; limit?: number }
+
+const getCategoryDetail = async (businessId: string, categoryId: string, query: CategoryDetailQuery): Promise<CategoryDetail> => {
+  const limit = query.limit ?? EXPENSES_PAGE_SIZE
+  if (!isLive()) {
+    const spend = mockCategorySpend().find(row => row.id === categoryId)
+    const budget = mockBudgetRows(new Date().getFullYear()).find(row => row.categoryId === categoryId) ?? null
+    const page = await getExpenses(businessId, { ...query, limit, category: categoryId, status: '' })
+    return { name: spend?.name ?? '', spent: spend?.spent ?? 0, count: spend?.count ?? 0, purchased: spend?.purchased ?? 0, purchaseCount: spend?.purchaseCount ?? 0, budget, rows: page.rows, total: page.total, pages: page.pages }
+  }
+  const params = new URLSearchParams({ page: String(query.page), limit: String(limit), start_date: query.startDate, end_date: query.endDate })
+  if (query.search) params.set('search', query.search)
+  const response = await apiRequest<unknown>(`expenses/business/${businessId}/categories/${categoryId}/?${params.toString()}`)
+  const summary = asRecord(at(response, 'results.summary'))
+  const name = str(summary.category_name)
+  const spent = num(summary.spent)
+  const plan = asRecord(summary.budget)
+  const total = num(plan.total_budget_amount)
+  const months = num(plan.duration_months)
+  const page = paginated(response, limit)
+  return {
+    name,
+    spent,
+    count: num(summary.transaction_count),
+    purchased: num(summary.purchased),
+    purchaseCount: num(summary.purchase_count),
+    budget: str(plan.id) ? {
+      id: str(plan.id), categoryId, categoryName: name, year: num(plan.year) || num(summary.year), total, months,
+      monthly: num(plan.monthly_allocated_amount) || (months ? total / months : 0), spent,
+      remaining: present(summary.remaining) ? num(summary.remaining) : total - spent,
+      pctUsed: present(summary.pct_used) ? num(summary.pct_used) : total ? (spent / total) * 100 : 0,
+    } : null,
+    rows: page.rows.map(mapExpense).map(row => ({ ...row, category: row.category || name })),
+    total: page.total,
+    pages: page.pages,
+  }
+}
+
+export const useCategoryDetail = (categoryId: string, query: CategoryDetailQuery) => {
+  const { businessId } = useCurrentBusinessId()
+  return useQuery({
+    queryKey: [...queryKeys.expenses, 'category', businessId, categoryId, query],
+    queryFn: () => getCategoryDetail(businessId as string, categoryId, query),
+    enabled: Boolean(categoryId) && (!isLive() || Boolean(businessId)),
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey.includes(categoryId) ? previous : undefined),
+  })
+}
+
 /** Logged entries and transfers together, every entry type. Used for the status totals, read from the latest 100. */
 const getExpenseTransactions = async (businessId: string) => {
   if (!isLive()) return mockDelay([...mock.expenses])
-  const response = await apiRequest<unknown>(`expenses/business/${businessId}/transactions/?limit=100&entry_type=ALL`)
+  const dates = everyDay()
+  const response = await apiRequest<unknown>(`expenses/business/${businessId}/transactions/?limit=100&entry_type=ALL&start_date=${dates.startDate}&end_date=${dates.endDate}`)
   return paginated(response, 100).rows.map(mapExpense)
 }
 
@@ -482,7 +556,9 @@ export const useRecentExpenseActivity = (enabled = true) => {
 
 const getSpendByUser = async (businessId: string): Promise<UserSpend[]> => {
   if (!isLive()) return mockDelay([{ id: 'u1', name: 'David Cole', total: 806240 }, { id: 'u2', name: 'Tobi Olosunde', total: 320000 }, { id: 'u3', name: 'Maya Chen', total: 144000 }])
-  const response = await apiRequest<unknown>(`expenses/business/${businessId}/spend-by-user/?limit=8`)
+  // Shown inside the month's budget card, so this month.
+  const now = new Date()
+  const response = await apiRequest<unknown>(`expenses/business/${businessId}/spend-by-user/?limit=8&start_date=${isoDay(new Date(now.getFullYear(), now.getMonth(), 1))}&end_date=${isoDay(now)}`)
   return paginated(response, 8).rows.map(value => {
     const row = asRecord(value)
     return { id: str(row.user_id), name: str(row.user_name) || 'Unknown', total: num(row.total_spent) }
@@ -509,7 +585,7 @@ export const useExpenseSettings = () => {
 /** status is one of sink's TRANSFER_STATUSES or 'ALL' (the backend's own "everything" value). */
 export type TransferQuery = { page: number; status: string; search: string; limit?: number; startDate?: string; endDate?: string }
 
-const getTransfers = async (businessId: string, query: TransferQuery) => {
+export const getTransfers = async (businessId: string, query: TransferQuery) => {
   const limit = query.limit ?? EXPENSES_PAGE_SIZE
   if (!isLive()) {
     const term = query.search.trim().toLowerCase()
@@ -519,8 +595,9 @@ const getTransfers = async (businessId: string, query: TransferQuery) => {
   const params = new URLSearchParams({ page: String(query.page), limit: String(limit) })
   if (query.status) params.set('status', query.status)
   if (query.search) params.set('search', query.search)
-  if (query.startDate) params.set('start_date', query.startDate)
-  if (query.endDate) params.set('end_date', query.endDate)
+  const dates = everyDay(query.startDate, query.endDate)
+  params.set('start_date', dates.startDate)
+  params.set('end_date', dates.endDate)
   const response = await apiRequest<unknown>(`expenses/transfers/${businessId}/?${params.toString()}`)
   const page = paginated(response, limit)
   return { rows: page.rows.map(mapTransfer), total: page.total, pages: page.pages }
@@ -645,7 +722,7 @@ const approveTransfer = async ({ id, pin }: { id: string; pin: string }) => {
     mock.transfers = decideMock(mock.transfers, id, 'SUCCESS').map(row => (row.id === id ? { ...row, approvedByName: MOCK_APPROVER, approvedAt: new Date().toISOString() } : row))
     return mockDelay(null, 600)
   }
-  return apiRequest<unknown>(`expenses/transfers/${id}/approve/`, { method: 'POST', body: { pin } })
+  return apiRequest<unknown>(`expenses/transfers/${id}/approve/`, { method: 'POST', headers: idempotencyHeader(), body: { pin } })
 }
 
 const rejectTransfer = async ({ id, reason }: { id: string; reason: string }) => {
@@ -682,6 +759,7 @@ const initiateTransfer = async ({ businessId, entryType, amount, accountNumber, 
   }
   const response = await apiRequest<unknown>(`expenses/transfers/initiate/${businessId}/`, {
     method: 'POST',
+    headers: idempotencyHeader(),
     body: {
       business_id: businessId, entry_type: entryType, amount: amount.toFixed(2), account_number: accountNumber, bank_code: bankCode, pin,
       ...(split
@@ -735,7 +813,8 @@ const saveSettings = async ({ businessId, settings }: { businessId: string; sett
 
 const useExpenseMutation = <TInput, TResult>(mutationFn: (input: TInput) => Promise<TResult>) => {
   const invalidate = useInvalidateExpenses()
-  return useMutation({ mutationFn, onSuccess: invalidate })
+  // Refresh the lists after a failure too: a request that got no answer may still have done its work.
+  return useMutation({ mutationFn, onSettled: invalidate })
 }
 
 export const useCreateExpense = () => useExpenseMutation(createExpense)

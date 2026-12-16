@@ -8,7 +8,7 @@ import { pages } from './pages'
 import { paths } from './paths'
 
 const { AuthPage, SelectBusinessPage, OverviewPage, TransactionsPage, /* BranchesPage, (switched off) */ PaymentsPage, ExpensesPage, InvoicesPage, CreateInvoicePage, /* ReconciliationPage, (switched off for now) */ PayoutsPage, TerminalsPage, AccountsPage, DevelopersPage, /* PayrollPage, (switched off) */ CompliancePage, KycPage } = pages
-const { CustomersPage, CustomerDetailPage /* , StorefrontPage, BnplPage (switched off) */ } = pages
+const { CustomersPage, CustomerDetailPage, ExpenseCategoryPage /* , StorefrontPage, BnplPage (switched off) */ } = pages
 const { InvoiceDetailPage } = pages
 const { CampaignsPage, CampaignNewPage, CampaignFundPage } = pages
 const { CreatorHomePage, CreatorProductsPage, AffiliateHubPage, ProductBuilderPage, StorefrontPreviewPage, ProductSalesPage } = pages
@@ -57,6 +57,7 @@ export const router = createBrowserRouter([
           { path: paths.payroll, element: <Navigate to={paths.overview} replace/> },
           { path: paths.compliance, element: <CompliancePage/> },
           { path: paths.kyc, element: <KycPage/> },
+          { path: paths.expenseCategory, element: <ExpenseCategoryPage/> },
           { path: paths.customers, element: <CustomersPage/> },
           { path: paths.customerDetail, element: <CustomerDetailPage/> },
           { path: paths.campaigns, element: <CampaignsPage/> },

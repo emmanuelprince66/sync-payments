@@ -1,3 +1,5 @@
+import { Link } from 'react-router'
+import { expenseCategoryPath } from '@/routes/paths'
 import { Check, History, Pencil, Plus, Tag, Trash2 } from 'lucide-react'
 import { entryTypeLabel, type Expense } from '@/api/expenses'
 import { formatActivityDate } from '@/api/http'
@@ -78,7 +80,7 @@ export function CategoriesModal({ open, onClose, onManageBudgets }: { open: bool
             </div>
             : <div key={row.id} className="p-3">
               <div className="flex items-center gap-3">
-                <div className="min-w-0 flex-1"><p className="truncate text-xs font-extrabold">{row.name}</p><p className="mt-0.5 text-[10px] text-muted-foreground">{row.spent} spent · {row.count} {row.count === 1 ? 'expense' : 'expenses'}{row.purchaseCount > 0 ? ` · ${row.purchased} purchased` : ''} · {row.budgetLabel}</p></div>
+                <div className="min-w-0 flex-1"><Link to={expenseCategoryPath(row.id)} className="block truncate text-xs font-extrabold hover:text-brand hover:underline">{row.name}</Link><p className="mt-0.5 text-[10px] text-muted-foreground">{row.spent} spent · {row.count} {row.count === 1 ? 'expense' : 'expenses'}{row.purchaseCount > 0 ? ` · ${row.purchased} purchased` : ''} · {row.budgetLabel}</p></div>
                 <button type="button" aria-label={`Rename ${row.name}`} onClick={() => manager.startRename(row.id, row.name)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"><Pencil size={14}/></button>
                 <button type="button" aria-label={`Delete ${row.name}`} onClick={() => manager.askDelete(row.id)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-[#FFF0F0] hover:text-[#C72D34]"><Trash2 size={14}/></button>
               </div>

@@ -9,6 +9,7 @@ import { useDisclosure } from '@/hooks/useDisclosure'
 import { useFormatMoney } from '@/hooks/useFormatMoney'
 import { paths } from '@/routes/paths'
 import { useCustomerInvoiceDetail } from './useCustomerInvoices'
+import { isReloading } from '@/lib/query-state'
 
 const TRANSACTIONS_PAGE_SIZE = 10
 
@@ -92,8 +93,8 @@ export function useCustomerDetailPage() {
       type,
       setType: (next: CustomerTransactionType) => { setType(next); setPage(1) },
       rows: transactions.data?.rows ?? [],
-      isLoading: transactions.isLoading,
-      isFetching: transactions.isFetching && !transactions.isLoading,
+      isLoading: isReloading(transactions),
+      isFetching: transactions.isFetching && !isReloading(transactions),
       isError: transactions.isError,
       page,
       pages: transactions.data?.pages ?? 1,

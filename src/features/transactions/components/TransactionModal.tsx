@@ -3,7 +3,8 @@ import type { WalletTrx } from '@/api/transactions'
 import { Modal, ModalTitle } from '@/components/ui/Modal'
 import { KitButton, StatusPill } from '@/components/ui/PaymentKit'
 import { useFormatMoney } from '@/hooks/useFormatMoney'
-import { trxChannel, trxCustomer, trxDateTime, trxShortId, trxStatus, trxTime } from '../format'
+import { paymentMethodLabel } from '@/lib/payment-method'
+import { trxCustomer, trxDateTime, trxShortId, trxStatus, trxTime } from '../format'
 
 type TransactionModalProps = {
   trx: WalletTrx | null
@@ -39,7 +40,7 @@ export function TransactionModal({ trx, accountLabel, onClose, onReceipt, onReco
           <p className="mt-1 text-3xl font-extrabold [overflow-wrap:anywhere]">{out ? '−' : '+'}{money(trx.amount)}</p>
           <div className="mt-2"><StatusPill value={status}/></div>
           <div className="mt-6 divide-y divide-border border-y border-border">
-            {[['Sender / customer', customer], ['Account', accountLabel], ['Source', trxChannel(trx.channel)], ['Bank', trx.bankName || '—'], ['Date & time', trxDateTime(trx.createdAt)]].map(([label, value]) => <div key={label} className="py-3"><p className="text-[9px] text-muted-foreground">{label}</p><p className="mt-1 text-[11px] font-extrabold [overflow-wrap:anywhere]">{value}</p></div>)}
+            {[['Sender / customer', customer], ['Account', accountLabel], ['Payment method', paymentMethodLabel(trx.method)], ['Bank', trx.bankName || '—'], ['Date & time', trxDateTime(trx.createdAt)]].map(([label, value]) => <div key={label} className="py-3"><p className="text-[9px] text-muted-foreground">{label}</p><p className="mt-1 text-[11px] font-extrabold [overflow-wrap:anywhere]">{value}</p></div>)}
           </div>
         </div>
         <div className="min-w-0 p-6">

@@ -1,16 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { useLocation } from 'react-router'
 import { toast } from 'sonner'
 import { errorMessage } from '@/api/auth'
 import { ENTRY_TYPES, entryTypeLabel, useInitiateTransfer, type EntryType, type InitiatedTransfer } from '@/api/expenses'
-import { extractTransactionId, useBeneficiaryEnquiry, useBusinessBanks, useExpenseCategories, useRecentBeneficiaries, useTransfer, useTransferBanks, useWalletBalances, type RecentBeneficiary } from '@/api/transactions'
+import { extractTransactionId, transferStatus, useBeneficiaryEnquiry, useBusinessBanks, useExpenseCategories, useRecentBeneficiaries, useTransfer, useTransferBanks, useWalletBalances, type RecentBeneficiary } from '@/api/transactions'
 import { maskAccount } from '@/features/transactions/format'
 import type { ReceiptDetails } from '@/features/transactions/types'
 import { useFormatMoney } from '@/hooks/useFormatMoney'
 import { usePermissions } from '@/hooks/usePermissions'
 import { expenseTransferFees, walletTransferFees } from '@/lib/transfer-fees'
+import { paths } from '@/routes/paths'
+import { FAILED_STATUS, findExpenseTransfer, findWalletTransfer, knownExpenseTransfers, knownWalletDebits, outcomeUnknown, PAID_STATUS, PROCESSING_STATUS, type KnownIds } from '../confirmPayment'
 import { TRANSFER_DETAIL_FIELDS, transferSchema, type TransferValues } from '../schemas'
 
 /**
@@ -41,8 +43,14 @@ export function useTransferFlow({ bankId }: { bankId?: string } = {}) {
 
   const [step, setStep] = useState<1 | 2>(1)
   const [submittedForApproval, setSubmittedForApproval] = useState(false)
+  /** Accepted, and still going through at the bank. */
+  const [processing, setProcessing] = useState(false)
   const [receipt, setReceipt] = useState<ReceiptDetails | null>(null)
   const [error, setError] = useState('')
+  /** A sent payment that got no answer: being looked up, or still not found. Blocks paying again meanwhile. */
+  const [outcome, setOutcome] = useState<'none' | 'checking' | 'unknown'>('none')
+  /** The payments already listed when the review opened, so only a new one can be taken for this payment. */
+  const known = useRef<Promise<KnownIds>>(Promise.resolve(null))
   // Expense-account payouts ask "What is this transfer for?" (Expense / Purchase) before the form.
   const [purposeChosen, setPurposeChosen] = useState(false)
 
@@ -74,6 +82,8 @@ export function useTransferFlow({ bankId }: { bankId?: string } = {}) {
   }, [splitting, splitTotal, form])
   const fees = isExpenseAccount ? expenseTransferFees(amount) : walletTransferFees(amount)
   const availableBalance = balances.balances[fromBankId] ?? 0
+  // Staff may pay from an account without being allowed to see its balance; the backend still checks it.
+  const balanceHidden = balances.unreadable[fromBankId] === true
   const beneficiary = enquiry.data ?? null
   const fromLabel = fromBank ? `${fromBank.account_name || 'Account'} ${maskAccount(fromBank.account_number)}` : 'Select an account'
 
@@ -82,6 +92,7 @@ export function useTransferFlow({ bankId }: { bankId?: string } = {}) {
     form.reset({ fromBankId, bankCode: '', accountNumber: '', amount: '', categoryId: '', narration: '', pin: '', entryType: 'EXPENSE' as const, split: false, items: [] })
     setStep(1)
     setError('')
+    setOutcome('none')
   }
 
   const next = async () => {
@@ -89,9 +100,11 @@ export function useTransferFlow({ bankId }: { bankId?: string } = {}) {
     const valid = await form.trigger([...TRANSFER_DETAIL_FIELDS])
     if (!valid) return
     if (!beneficiary?.name) { setError('Verify the beneficiary before continuing.'); return }
-    if (!balances.loading && Number(amount) > availableBalance) { setError('Insufficient balance for this transfer.'); return }
+    if (!balances.loading && !balanceHidden && Number(amount) > availableBalance) { setError('Insufficient balance for this transfer.'); return }
     setError('')
     setSubmittedForApproval(false)
+    setProcessing(false)
+    known.current = isExpenseAccount ? (banks.businessId ? knownExpenseTransfers(banks.businessId) : Promise.resolve(null)) : knownWalletDebits(fromBankId)
     setStep(2)
   }
 
@@ -113,26 +126,59 @@ export function useTransferFlow({ bankId }: { bankId?: string } = {}) {
     reset()
   }
 
+  const FAILED = 'This payment did not go through. Nothing was sent to the beneficiary.'
+  const finishProcessing = () => {
+    setProcessing(true)
+    toast.info('Payment is processing', { description: 'The bank is completing it. Please don’t send it again.' })
+    reset()
+  }
+  const finishWallet = (response: unknown, status: string) => {
+    if (FAILED_STATUS.test(status)) { setOutcome('none'); setError(FAILED); form.setValue('pin', ''); return }
+    if (PROCESSING_STATUS.test(status)) { finishProcessing(); return }
+    finishDirect(response)
+  }
+  const finishExpense = (result: InitiatedTransfer) => {
+    if (FAILED_STATUS.test(result.status)) { setOutcome('none'); setError(FAILED); form.setValue('pin', ''); return }
+    if (PAID_STATUS.test(result.status)) { finishDirect(result, result); return }
+    if (PROCESSING_STATUS.test(result.status)) { finishProcessing(); return }
+    setSubmittedForApproval(true)
+    toast.success('Payment submitted for approval')
+    reset()
+  }
+
+  /** Find out what happened to a payment that got no answer, instead of calling it failed. */
+  const confirmOutcome = async () => {
+    setOutcome('checking')
+    setError('')
+    form.setValue('pin', '')
+    const before = await known.current
+    const sent = { amount: Number(amount), totalDebit: fees.totalDebit, accountNumber }
+    if (isExpenseAccount) {
+      const row = banks.businessId ? await findExpenseTransfer(before, banks.businessId, sent) : null
+      if (row) { finishExpense({ status: row.status, reference: row.reference, charges: row.charges, stampDuty: row.stampDuty, totalDebit: row.totalDebit, hasFees: row.hasFees }); return }
+    } else {
+      const row = await findWalletTransfer(before, fromBankId, sent)
+      if (row) { finishWallet({ transaction_id: row.reference }, row.status); return }
+    }
+    setOutcome('unknown')
+  }
+
   const submit = () => {
+    if (outcome !== 'none') return
     if (pin.length !== 4) { setError('Enter your 4-digit transaction PIN.'); return }
     if (!fromBankId) { toast.error('Select an account before transferring'); return }
     setError('')
-    const onError = (failure: unknown) => { setError(errorMessage(failure, 'Transfer failed. Please try again.')); form.setValue('pin', '') }
+    const onError = (failure: unknown) => { if (outcomeUnknown(failure)) { void confirmOutcome(); return } setError(errorMessage(failure, 'Transfer failed. Please try again.')); form.setValue('pin', '') }
     if (isExpenseAccount) {
       if (!banks.businessId) return
       const splitLines = splitting ? items.map(line => ({ categoryId: line.categoryId, name: line.name.trim(), amount: Number(line.amount) })) : undefined
       initiate.mutate({ businessId: banks.businessId, entryType, amount: Number(amount), accountNumber, bankCode, categoryId: splitting ? undefined : categoryId || undefined, items: splitLines, narration: narration || undefined, pin }, {
-        onSuccess: result => {
-          if (result.status === 'SUCCESS') { finishDirect(result, result); return }
-          setSubmittedForApproval(true)
-          toast.success('Payment submitted for approval')
-          reset()
-        },
+        onSuccess: finishExpense,
         onError,
       })
       return
     }
-    transfer.mutate({ bankId: fromBankId, pin, ref: beneficiary?.ref ?? '', amount, narration, categoryId: categoryId || undefined }, { onSuccess: response => finishDirect(response), onError })
+    transfer.mutate({ bankId: fromBankId, pin, ref: beneficiary?.ref ?? '', amount, narration, categoryId: categoryId || undefined }, { onSuccess: response => finishWallet(response, transferStatus(response)), onError })
   }
 
   return {
@@ -144,14 +190,14 @@ export function useTransferFlow({ bankId }: { bankId?: string } = {}) {
     step,
     register: form.register,
     errors: form.formState.errors,
-    accounts: payable.map(bank => ({ value: bank.id, label: `${bank.account_name || 'Account'} ${maskAccount(bank.account_number)} — ${money(balances.balances[bank.id] ?? 0)}` })),
+    accounts: payable.map(bank => ({ value: bank.id, label: `${bank.account_name || 'Account'} ${maskAccount(bank.account_number)}${balances.unreadable[bank.id] ? '' : ` — ${money(balances.balances[bank.id] ?? 0)}`}` })),
     accountsLoading: banks.loading,
     fromBankId,
     setFromBank: (id: string) => form.setValue('fromBankId', id, { shouldValidate: true }),
     fromLabel,
     /** The paying account in full, so an expense account's number is visible where money leaves it. */
     fromAccount: fromBank ? { name: fromBank.account_name || 'Account', bank: fromBank.bank_name || 'Bank', number: fromBank.account_number ?? '', isExpense: isExpenseAccount } : null,
-    available: money(availableBalance),
+    available: balanceHidden ? 'Hidden' : money(availableBalance),
     availableLoading: balances.loading,
     isExpenseAccount,
     bank: { options: bankOptions, loading: bankList.isLoading, value: bankCode, name: bankName },
@@ -220,8 +266,12 @@ export function useTransferFlow({ bankId }: { bankId?: string } = {}) {
     back: () => { setStep(1); setError('') },
     cancel: reset,
     submit,
-    submitting: transfer.isPending || initiate.isPending,
+    submitting: transfer.isPending || initiate.isPending || outcome === 'checking',
+    outcome,
+    checkAgain: () => { void confirmOutcome() },
+    historyPath: isExpenseAccount ? paths.expenses : paths.transactions,
     submittedForApproval,
+    processing,
     receipt,
     closeReceipt: () => setReceipt(null),
   }

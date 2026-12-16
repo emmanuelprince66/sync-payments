@@ -15,6 +15,8 @@ const labelClass = 'mb-1.5 block text-[10px] font-extrabold text-foreground'
 const GALLERY_LABELS = ['Primary cover', 'Book mockup', 'Interior detail']
 export const TITLE_MAX = 80
 
+const FieldError = ({ children }: { children: ReactNode }) => <span role="alert" className="mt-1 block text-[11px] font-bold text-[#C72D34]">{children}</span>
+
 function StepHeading({ step, title, text }: { step: number; title: string; text: string }) {
   return <div className="mb-6">
     <span className="text-[10px] font-extrabold uppercase tracking-[.14em] text-secondary">Step {step}</span>
@@ -38,8 +40,19 @@ const MAX_IMAGE = 5 * 1024 * 1024
 const MAX_PDF = 50 * 1024 * 1024
 const GALLERY_MAX = 4
 
-/** The backend's fees (Model 2, NGN): MyCliq keeps 3% of the price; the 1.5% transaction fee has a floor and a cap. */
-const FEES = { platform: 3, gateway: 1.5, gatewayMin: 100, gatewayMax: 1_500 }
+/**
+ * The fee on a Naira sale, shown as one fee: 3% for MyCliq plus the payment (gateway) fee, which is 1.5% of the price
+ * but never under ₦100, nor over ₦1,000 by bank transfer / ₦1,500 by card. So it is "3% + ₦100" up to about ₦6,600.
+ */
+const FEES = { platform: 3, gateway: 1.5, gatewayMin: 100, gatewayMaxTransfer: 1_000, gatewayMaxCard: 1_500 }
+const saleFee = (price: number, max: number) => price * FEES.platform / 100 + Math.min(Math.max(price * FEES.gateway / 100, FEES.gatewayMin), max)
+/** "₦145", or "₦3,500 by transfer, ₦4,000 by card" once the two caps differ. */
+const saleFeeText = (price: number) => {
+  const say = (amount: number) => formatMoney(amount, 'NGN').replace(/\.00$/, '')
+  const transfer = saleFee(price, FEES.gatewayMaxTransfer)
+  const card = saleFee(price, FEES.gatewayMaxCard)
+  return transfer === card ? say(card) : `${say(transfer)} by transfer, ${say(card)} by card`
+}
 
 /** A picked image, checked (type and 5 MB), as a preview URL plus the file to upload on save. */
 const pickImage = (files: FileList | null) => {
@@ -85,16 +98,19 @@ export function ContentStep({ builder }: { builder: ProductBuilder }) {
     <div className="grid gap-5">
       <label className="block">
         <span className={labelClass}>{ebook ? 'Book title' : 'Course name'}</span>
-        <input value={draft.title} maxLength={TITLE_MAX} onChange={event => set({ title: event.target.value })} className={inputClass}/>
+        <input value={draft.title} maxLength={TITLE_MAX} onChange={event => set({ title: event.target.value })} aria-invalid={Boolean(builder.problemFor('title'))} className={inputClass}/>
+        {builder.problemFor('title') && <FieldError>{builder.problemFor('title')}</FieldError>}
         <span className="mt-1 block text-right text-[9px] text-muted-foreground">{draft.title.length}/{TITLE_MAX} characters</span>
       </label>
       <label className="block">
         <span className={labelClass}>Short promise</span>
-        <input value={draft.promise} onChange={event => set({ promise: event.target.value })} placeholder="The one change your buyer will feel" className={inputClass}/>
+        <textarea rows={2} value={draft.promise} onChange={event => set({ promise: event.target.value.replace(/\n/g, ' ') })} placeholder="The one change your buyer will feel" className={cn(inputClass, 'h-auto resize-none py-2.5 leading-5')}/>
+        {builder.problemFor('short_promise') && <FieldError>{builder.problemFor('short_promise')}</FieldError>}
       </label>
       <div>
         <span className={labelClass}>{ebook ? 'About the book' : 'Description'}</span>
         <RichTextEditor key={kind} label={ebook ? 'About the book' : 'Description'} value={draft.about} onChange={about => set({ about })}/>
+        {builder.problemFor('description') && <FieldError>{builder.problemFor('description')}</FieldError>}
         <span className="mt-1.5 block text-[9px] text-muted-foreground">Use bold, italics, paragraphs, and bullet lists. This exact formatting appears on the storefront.</span>
       </div>
     </div>
@@ -102,6 +118,7 @@ export function ContentStep({ builder }: { builder: ProductBuilder }) {
     {ebook ? <>
       <SectionHeading title="Book gallery" text="Add at least two images. Show the cover, a spread, mockup, or detail." aside={<Pill tone={draft.images.length >= 2 ? 'green' : 'amber'}>{draft.images.length} images ready</Pill>}/>
       <Gallery builder={builder}/>
+      {builder.problemFor('image') && <FieldError>{builder.problemFor('image')}</FieldError>}
 
       <FilePicker
         icon={draft.fileName ? <FileText size={18}/> : <Upload size={18}/>}
@@ -110,6 +127,7 @@ export function ContentStep({ builder }: { builder: ProductBuilder }) {
         done={Boolean(draft.fileName)}
         onPick={files => { const file = pickPdf(files); if (file) set({ fileName: file.name, pendingFile: file }) }}
       />
+      {builder.problemFor('deliverable_file') && <FieldError>{builder.problemFor('deliverable_file')}</FieldError>}
       <FilePicker
         icon={<FileText size={18}/>}
         title={draft.previewName || 'Free first chapter (optional)'}
@@ -123,8 +141,8 @@ export function ContentStep({ builder }: { builder: ProductBuilder }) {
       <div className="grid gap-2">
         {draft.highlights.map((highlight, index) => <div key={index} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 rounded-xl border border-border bg-white p-3 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1.4fr)_auto]">
           <span className="pt-3 text-secondary">•</span>
-          <input aria-label={`Point ${index + 1} title`} value={highlight.title} onChange={event => set({ highlights: draft.highlights.map((item, at) => (at === index ? { ...item, title: event.target.value } : item)) })} className={inputClass}/>
-          <input aria-label={`Point ${index + 1} detail`} value={highlight.detail} onChange={event => set({ highlights: draft.highlights.map((item, at) => (at === index ? { ...item, detail: event.target.value } : item)) })} className={cn(inputClass, 'col-start-2 sm:col-start-auto')}/>
+          <input aria-label={`Point ${index + 1} title`} placeholder="What they’ll gain" value={highlight.title} onChange={event => set({ highlights: draft.highlights.map((item, at) => (at === index ? { ...item, title: event.target.value } : item)) })} className={inputClass}/>
+          <input aria-label={`Point ${index + 1} detail`} placeholder="One line about it (optional)" value={highlight.detail} onChange={event => set({ highlights: draft.highlights.map((item, at) => (at === index ? { ...item, detail: event.target.value } : item)) })} className={cn(inputClass, 'col-start-2 sm:col-start-auto')}/>
           <button type="button" aria-label={`Remove point ${index + 1}`} onClick={() => set({ highlights: draft.highlights.filter((_, at) => at !== index) })} className="row-start-1 mt-1.5 rounded-lg p-2 text-muted-foreground hover:bg-[#FFF0F0] hover:text-[#C72D34] sm:row-start-auto"><Trash2 size={14}/></button>
         </div>)}
         {draft.highlights.length < 6 && <button type="button" onClick={() => set({ highlights: [...draft.highlights, { title: '', detail: '' }] })} className="inline-flex items-center gap-1.5 self-start rounded-lg px-2 py-1.5 text-[11px] font-extrabold text-brand hover:bg-accent"><Plus size={13}/>Add a point</button>}
@@ -132,15 +150,18 @@ export function ContentStep({ builder }: { builder: ProductBuilder }) {
 
       <SectionHeading title="Author profile" text="Saved once and shown consistently across every book page."/>
       <div className="grid gap-4 rounded-2xl border border-border bg-white p-4 sm:grid-cols-[140px_minmax(0,1fr)]">
-        <label className="group relative block h-36 cursor-pointer overflow-hidden rounded-xl bg-[#F4EFE7] sm:h-full">
+        <label className="group relative mx-auto block h-40 w-40 cursor-pointer overflow-hidden rounded-xl bg-[#F4EFE7] sm:mx-0 sm:h-full sm:w-full">
           {author.image ? <img src={author.image} alt="Author" className="h-full w-full object-cover"/> : <span className="grid h-full w-full place-items-center text-muted-foreground"><ImagePlus size={22}/></span>}
           <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-black/60 py-1.5 text-[10px] font-extrabold text-white"><ImagePlus size={12}/>{author.image ? 'Replace photo' : 'Add your photo'}</span>
           <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={event => { const picked = pickImage(event.target.files); if (picked) setAuthor({ image: picked.url, pendingImage: picked.file }) }}/>
         </label>
         <div className="grid gap-2">
           <input aria-label="Author name" value={author.name} onChange={event => setAuthor({ name: event.target.value })} placeholder="Your name" className={inputClass}/>
+          {builder.problemFor('display_name') && <FieldError>{builder.problemFor('display_name')}</FieldError>}
           <input aria-label="Author role" value={author.role} onChange={event => setAuthor({ role: event.target.value })} placeholder="What you do" className={inputClass}/>
-          <textarea aria-label="Author biography" rows={4} value={author.bio} onChange={event => setAuthor({ bio: event.target.value })} placeholder="A short story about you" className={cn(inputClass, 'h-auto py-2.5 font-semibold leading-5')}/>
+          {builder.problemFor('tagline') && <FieldError>{builder.problemFor('tagline')}</FieldError>}
+          <textarea aria-label="Author biography" rows={6} value={author.bio} onChange={event => setAuthor({ bio: event.target.value })} placeholder="A short story about you" className={cn(inputClass, 'h-auto py-2.5 font-semibold leading-5')}/>
+          {builder.problemFor('bio') && <FieldError>{builder.problemFor('bio')}</FieldError>}{builder.problemFor('avatar') && <FieldError>{builder.problemFor('avatar')}</FieldError>}
         </div>
       </div>
     </> : <>
@@ -210,7 +231,7 @@ function CourseModules({ builder }: { builder: ProductBuilder }) {
 // ─── Step 2: pricing & link ───────────────────────────────────────────────
 
 export function PricingStep({ builder }: { builder: ProductBuilder }) {
-  const { draft, set, link, live, author, setAuthor, handle, setHandle } = builder
+  const { draft, set, link, live, handle, setHandle } = builder
   const { copied, copy } = useClipboard()
   const toggleCurrency = (code: string) => set({ currencies: draft.currencies.includes(code) ? draft.currencies.filter(item => item !== code) : [...draft.currencies, code] })
   const priceBox = (label: string, value: number, onChange: (next: number) => void, currencySelect: boolean) => <label className="block min-w-0">
@@ -229,6 +250,7 @@ export function PricingStep({ builder }: { builder: ProductBuilder }) {
       {priceBox('Primary price', draft.price, price => set({ price }), true)}
       {priceBox('Compare-at price', draft.compareAt, compareAt => set({ compareAt }), false)}
     </div>
+    {builder.problemFor('primary_price') && <FieldError>{builder.problemFor('primary_price')}</FieldError>}{builder.problemFor('compare_at_price') && <FieldError>{builder.problemFor('compare_at_price')}</FieldError>}
     {draft.compareAt > 0 && draft.compareAt <= draft.price && <p className="mt-2 text-[10px] font-semibold text-[#9A5B00]">The compare-at price should be higher than the price, or buyers won’t see a saving.</p>}
 
     <div className="mt-6 rounded-2xl border border-border bg-white p-5">
@@ -245,25 +267,29 @@ export function PricingStep({ builder }: { builder: ProductBuilder }) {
 
     <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-white p-5">
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent text-brand"><Link2 size={17}/></span>
-      <div className="min-w-0 flex-1"><small className="text-[10px] text-muted-foreground">Your unique sellable link</small><b className="block truncate text-xs">{link}</b></div>
-      <KitButton variant="secondary" onClick={() => copy(`https://${link}`)}>{copied ? <><Check size={13}/>Copied</> : <><Copy size={13}/>Copy link</>}</KitButton>
+      <div className="min-w-0 flex-1"><small className="block text-[10px] text-muted-foreground">Your unique sellable link</small><b className="block text-xs [overflow-wrap:anywhere]">{link}</b></div>
+      <KitButton variant="secondary" className="max-sm:min-h-11 max-sm:w-full" onClick={() => copy(`https://${link}`)}>{copied ? <><Check size={13}/>Copied</> : <><Copy size={13}/>Copy link</>}</KitButton>
       {live && <label className="block w-full">
         <span className={labelClass}>Your link name</span>
         <span className="flex h-11 overflow-hidden rounded-xl border border-border bg-[#FAFAFA] focus-within:border-secondary focus-within:ring-2 focus-within:ring-secondary/10">
           <span className="grid place-items-center border-r border-border bg-[#F3F3F3] px-3 text-xs font-extrabold text-muted-foreground">{creatorSiteHost}/</span>
           <input value={handle} onChange={event => setHandle(event.target.value)} placeholder="yourname" minLength={3} className="min-w-0 flex-1 bg-transparent px-3 text-xs font-bold outline-none"/>
         </span>
+        {builder.problemFor('handle') && <FieldError>{builder.problemFor('handle')}</FieldError>}
         <span className="mt-1 block text-[9px] text-muted-foreground">At least 3 letters or numbers. Used for every product you sell.</span>
       </label>}
     </div>
 
-    <div className="mt-4 rounded-2xl bg-[#F8F8F7] p-5">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="flex items-baseline justify-between gap-3 rounded-xl bg-white p-4"><span className="text-[11px] text-muted-foreground">MyCliq fee per sale</span><strong className="text-lg">{FEES.platform}%</strong></div>
-        <div className="flex items-baseline justify-between gap-3 rounded-xl bg-white p-4"><span className="text-[11px] text-muted-foreground">Transaction fee <small className="block text-[9px]">₦{FEES.gatewayMin.toLocaleString()} min · ₦{FEES.gatewayMax.toLocaleString()} max</small></span><strong className="text-lg">{FEES.gateway}%</strong></div>
-      </div>
-      <Toggle className="mt-3" checked={author.payCharges} onChange={payCharges => setAuthor({ payCharges })} title="I’ll pay the transaction fee" text={author.payCharges ? 'Buyers pay exactly your price; the fee comes out of your earnings.' : 'Buyers see the transaction fee added at checkout.'}/>
+    <div className="mt-4 rounded-2xl border border-border bg-white p-5">
+      <div className="flex items-center justify-between gap-3"><b className="text-sm">MyCliq fee per sale</b><strong className="shrink-0 text-lg">{FEES.platform}% + ₦{FEES.gatewayMin}</strong></div>
+      <p className="mt-2 text-[11px] leading-5 text-muted-foreground">The ₦{FEES.gatewayMin} covers payment processing. For higher prices it is {FEES.gateway}% instead, up to ₦{FEES.gatewayMaxTransfer.toLocaleString()} by bank transfer or ₦{FEES.gatewayMaxCard.toLocaleString()} by card.</p>
+      {draft.currency === 'NGN' && draft.price > 0 && <p className="mt-3 rounded-xl bg-[#FFFAF4] px-3 py-2.5 text-xs font-bold">Fee on your price of {formatMoney(draft.price, 'NGN').replace(/\.00$/, '')}: <span className="text-brand">{saleFeeText(draft.price)}</span></p>}
     </div>
+    {/* Transaction fee hidden for now: creators see one fee only. Restore these two (gatewayMax is now
+        gatewayMaxTransfer / gatewayMaxCard) with setAuthor/author from the builder.
+    <div className="flex items-baseline justify-between gap-3 rounded-xl bg-white p-4"><span className="text-[11px] text-muted-foreground">Transaction fee <small className="block text-[9px]">₦{FEES.gatewayMin.toLocaleString()} min · ₦{FEES.gatewayMax.toLocaleString()} max</small></span><strong className="text-lg">{FEES.gateway}%</strong></div>
+    <Toggle className="mt-3" checked={author.payCharges} onChange={payCharges => setAuthor({ payCharges })} title="I’ll pay the transaction fee" text={author.payCharges ? 'Buyers pay exactly your price; the fee comes out of your earnings.' : 'Buyers see the transaction fee added at checkout.'}/>
+    */}
 
     <div className="mt-4 grid gap-3">
       <Toggle checked={draft.bnpl} onChange={bnpl => set({ bnpl })} title="Let buyers pay later" text="Offer buy-now-pay-later at checkout. Works for Naira prices in whole naira."/>
@@ -368,10 +394,10 @@ export function ReviewsStep({ builder }: { builder: ProductBuilder }) {
           <small className="text-[10px] text-muted-foreground">Verified purchase</small>
         </div>
         {review.status === 'approved'
-          ? <div className="flex items-center gap-2"><Pill>Approved</Pill><button type="button" onClick={() => setStatus(review.id, 'hidden')} className="text-[10px] font-extrabold text-muted-foreground hover:text-foreground">Hide</button></div>
+          ? <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-end"><Pill>Approved</Pill><button type="button" onClick={() => setStatus(review.id, 'hidden')} className="text-[10px] font-extrabold text-muted-foreground hover:text-foreground">Hide</button></div>
           : review.status === 'hidden'
-            ? <div className="flex items-center gap-2"><Pill tone="amber">Hidden</Pill><button type="button" onClick={() => setStatus(review.id, 'approved')} className="text-[10px] font-extrabold text-brand hover:underline">Approve</button></div>
-            : <div className="flex items-center gap-2"><KitButton variant="secondary" onClick={() => setStatus(review.id, 'approved')} className="px-3 py-2">Approve</KitButton><button type="button" onClick={() => setStatus(review.id, 'hidden')} className="px-2 text-[10px] font-extrabold text-muted-foreground hover:text-foreground">Hide</button></div>}
+            ? <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-end"><Pill tone="amber">Hidden</Pill><button type="button" onClick={() => setStatus(review.id, 'approved')} className="text-[10px] font-extrabold text-brand hover:underline">Approve</button></div>
+            : <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-end"><KitButton variant="secondary" onClick={() => setStatus(review.id, 'approved')} className="px-3 py-2">Approve</KitButton><button type="button" onClick={() => setStatus(review.id, 'hidden')} className="px-2 text-[10px] font-extrabold text-muted-foreground hover:text-foreground">Hide</button></div>}
       </article>)}
     </div>
   </>

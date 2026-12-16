@@ -1,5 +1,6 @@
 import type { WalletTrx } from '@/api/transactions'
 import { initials } from '@/lib/format'
+import { paymentMethodLabel } from '@/lib/payment-method'
 
 /** The design's status names for the API's. */
 export const trxStatus = (status: string) => {
@@ -9,9 +10,6 @@ export const trxStatus = (status: string) => {
   if (status === 'FAILED') return 'Failed'
   return status ? status.charAt(0) + status.slice(1).toLowerCase() : 'Pending'
 }
-
-const CHANNELS: Record<string, string> = { TERMINAL: 'Terminal', TRANSFER: 'Bank transfer', ONLINE: 'Online payment', POS: 'Terminal', '-': 'Bank transfer' }
-export const trxChannel = (channel: string) => CHANNELS[channel.toUpperCase()] ?? channel.charAt(0).toUpperCase() + channel.slice(1).toLowerCase()
 
 export const trxCustomer = (trx: WalletTrx) => trx.accountName || trx.description || (trx.type === 'CREDIT' ? 'Wallet credit' : 'Wallet debit')
 export const trxInitials = (trx: WalletTrx) => initials(trxCustomer(trx)) || 'TX'
@@ -52,6 +50,6 @@ export const downloadCsv = (name: string, rows: (string | number)[][]) => {
 
 export const exportTransactionsCsv = (rows: WalletTrx[], name = 'transactions') =>
   downloadCsv(name, [
-    ['Transaction ID', 'Reference', 'Customer', 'Type', 'Channel', 'Amount', 'Charges', 'Account number', 'Bank', 'Date', 'Status', 'Description'],
-    ...rows.map(trx => [trx.id, trx.reference, trx.accountName, trx.type, trx.channel, trx.amount, trx.charges, trx.accountNumber, trx.bankName, trxDateTime(trx.createdAt), trx.status, trx.description]),
+    ['Transaction ID', 'Reference', 'Customer', 'Type', 'Payment method', 'Amount', 'Charges', 'Account number', 'Bank', 'Date', 'Status', 'Description'],
+    ...rows.map(trx => [trx.id, trx.reference, trx.accountName, trx.type, paymentMethodLabel(trx.method), trx.amount, trx.charges, trx.accountNumber, trx.bankName, trxDateTime(trx.createdAt), trx.status, trx.description]),
   ])

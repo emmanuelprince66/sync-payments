@@ -1,4 +1,4 @@
-import { ArrowRight, Check, FileText, Play, ShieldCheck, Sparkles, Star, X } from 'lucide-react'
+import { ArrowRight, Check, Play, ShieldCheck, Sparkles, Star, X } from 'lucide-react'
 import { useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -10,8 +10,6 @@ import { safeHtml } from '@/lib/safeHtml'
 import { creatorBuilderPath, paths } from '@/routes/paths'
 import { isBuilderKind, useCreatorDrafts, type BuilderKind } from './draftStore'
 import { receivePreview } from './previewTab'
-
-const GALLERY_CAPTIONS = ['Front cover', 'Book in context', 'Inside the guide']
 
 /**
  * The product's sales page as buyers will see it, built from the builder's draft. A preview only:
@@ -32,7 +30,6 @@ function Received({ kind }: { kind: BuilderKind }) {
 function Storefront({ kind }: { kind: BuilderKind }) {
   const navigate = useNavigate()
   const draft = useCreatorDrafts(state => state.drafts[kind])
-  const other = useCreatorDrafts(state => state.drafts[kind === 'ebook' ? 'course' : 'ebook'])
   const author = useCreatorDrafts(state => state.author)
   const [interestOpen, setInterestOpen] = useState(false)
   const [joined, setJoined] = useState(false)
@@ -42,7 +39,11 @@ function Storefront({ kind }: { kind: BuilderKind }) {
   const bold = draft.template === 'bold'
   const firstName = author.name.split(' ')[0] || 'the author'
   const approved = draft.reviews.filter(review => review.status === 'approved')
-  const price = formatMoney(draft.price, draft.currency)
+  const points = ebook ? draft.highlights.filter(item => item.title.trim()) : draft.modules
+  // The free chapter is offered only when the creator uploaded one, as on the real page.
+  const freeChapter = ebook && Boolean(draft.previewName)
+  const money = (amount: number) => formatMoney(amount, draft.currency).replace(/\.00$/, '')
+  const price = money(draft.price)
   const accentStyle = { '--accent': draft.accent } as CSSProperties
   // In its own tab, go back to the builder tab; opened directly, go to the builder here.
   const keepEditing = () => {
@@ -58,12 +59,15 @@ function Storefront({ kind }: { kind: BuilderKind }) {
 
   return <div style={accentStyle} className={cn('min-h-dvh', surface)}>
     <div className="sticky top-0 z-30 flex items-center justify-center gap-2 bg-[var(--accent)] px-4 py-2 text-center text-[11px] font-extrabold text-white">
-      {draft.status === 'PUBLISHED' ? 'Preview · this is how buyers see your page' : 'Draft preview · buyers can’t see this yet. Click Publish in the builder to make it live.'}
-      <button type="button" onClick={keepEditing} className="ml-2 rounded-md bg-white/20 px-2 py-0.5 hover:bg-white/30">Back to editing</button>
+      {draft.status === 'PUBLISHED'
+        ? <span>Preview<span className="hidden sm:inline"> · this is how buyers see your page</span></span>
+        : <span>Draft preview<span className="hidden sm:inline"> · buyers can’t see this yet. Click Publish in the builder to make it live.</span><span className="sm:hidden"> · not live yet</span></span>}
+      <button type="button" onClick={keepEditing} className="ml-2 shrink-0 whitespace-nowrap rounded-md bg-white/20 px-3 py-1.5 hover:bg-white/30">Back to editing</button>
     </div>
 
-    <nav className={cn('mx-auto flex max-w-[1120px] items-center gap-4 px-5 py-5', bold ? '' : 'border-b border-[#E9DDCB]')}>
-      <Logo inverse={bold}/>
+    <nav className={cn('mx-auto flex max-w-[1120px] items-center gap-4 px-5 py-4', bold ? '' : 'border-b border-[#E9DDCB]')}>
+      {/* The creator's page, so their name leads it: the MyCliq logo is only in the footer. */}
+      <b className="min-w-0 truncate text-sm">{author.name}</b>
       <div className={cn('mx-auto hidden gap-6 text-[11px] font-extrabold md:flex', muted)}>
         <a href="#about" className="hover:text-[var(--accent)]">About the {ebook ? 'book' : 'course'}</a>
         <a href="#learn" className="hover:text-[var(--accent)]">What you’ll learn</a>
@@ -72,77 +76,79 @@ function Storefront({ kind }: { kind: BuilderKind }) {
     </nav>
 
     <main>
-      <section id="about" className="mx-auto grid max-w-[1120px] items-center gap-10 px-5 py-12 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:py-20">
+      {/* Phones: the cover leads, then the name, the promise and the buy button, all before any scrolling. */}
+      <section id="about" className="mx-auto grid max-w-[1120px] grid-cols-[minmax(0,1fr)] items-center gap-7 px-5 pb-12 pt-6 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:gap-10 md:py-20">
+        <div className="relative mx-auto h-[270px] w-full max-w-[290px] sm:h-[420px] sm:max-w-[380px] md:order-2">
+          <div aria-hidden="true" className="absolute inset-8 rounded-full bg-[var(--accent)] opacity-20 blur-3xl"/>
+          {draft.images[0]
+            ? <img src={draft.images[0]} alt={`${draft.title} cover`} className={cn('absolute top-0 h-[88%] w-[62%] rotate-[-5deg] rounded-md object-cover shadow-2xl', draft.images[1] ? 'left-[12%]' : 'left-[19%]')}/>
+            : <span className={cn('absolute left-[19%] top-0 grid h-[88%] w-[62%] place-items-center rounded-md border border-dashed p-3 text-center text-[11px] font-bold', card, muted)}>Your cover will show here</span>}
+          {draft.images[1] && <img src={draft.images[1]} alt="" className="absolute bottom-0 right-[4%] h-[62%] w-[44%] rotate-[6deg] rounded-md object-cover shadow-2xl"/>}
+          <span className="absolute bottom-[6%] left-[4%] rounded-full bg-[var(--accent)] px-3 py-1.5 text-[10px] font-extrabold text-white shadow-lg">{ebook ? 'Instant download' : 'Watch at your pace'}</span>
+        </div>
         <div className="min-w-0">
-          <span className={eyebrow}>{ebook ? (bold ? 'The creative brand playbook' : 'A field guide for thoughtful creators') : (bold ? 'The 7-day sprint' : 'A course for thoughtful creators')}</span>
-          <h1 className={cn('mt-4 text-4xl leading-[1.05] sm:text-5xl', heading)}>{draft.promise || draft.title}</h1>
-          <div className={cn('rich-copy mt-5 text-sm leading-7', muted)} dangerouslySetInnerHTML={{ __html: safeHtml(draft.about) }}/>
-          <div className="mt-6 flex items-center gap-3">
-            <AuthorPhoto src={author.image} name={author.name} className="h-11 w-11 rounded-full text-sm"/>
-            <div><b className="block text-xs">{ebook ? 'Written' : 'Taught'} by {author.name}</b><small className={cn('text-[10px]', muted)}>{author.role}</small></div>
-          </div>
-          <div className="mt-7 flex flex-wrap items-center gap-4">
-            <button type="button" onClick={buy} className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3.5 text-xs font-extrabold text-white shadow-lg hover:brightness-110">
+          <span className={eyebrow}>{ebook ? 'E-book' : 'Online course'}{author.name && ` by ${author.name}`}</span>
+          <h1 className={cn('mt-3 break-words text-4xl leading-[1.05] sm:text-5xl', heading)}>{draft.title || 'Untitled product'}</h1>
+          {draft.promise && <p className="mt-4 text-lg font-bold leading-snug sm:text-xl">{draft.promise}</p>}
+          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+            <button type="button" onClick={buy} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-extrabold text-white shadow-lg hover:brightness-110 max-sm:w-full">
               Get the {ebook ? 'e-book' : 'course'} · {price}<ArrowRight size={14}/>
             </button>
-            {draft.compareAt > draft.price && <span className={cn('text-xs line-through', muted)}>{formatMoney(draft.compareAt, draft.currency)}</span>}
+            {draft.compareAt > draft.price && <span className={cn('text-sm line-through', muted)}>{money(draft.compareAt)}</span>}
             <span className={cn('inline-flex items-center gap-1.5 text-[10px]', muted)}><ShieldCheck size={14}/>Secure payment by MyCliq Pay</span>
           </div>
-        </div>
-        <div className="relative mx-auto h-[340px] w-full max-w-[380px] sm:h-[420px]">
-          <div aria-hidden="true" className="absolute inset-8 rounded-full bg-[var(--accent)] opacity-20 blur-3xl"/>
-          <img src={draft.images[0]} alt={`${draft.title} cover`} className="absolute left-[12%] top-0 h-[88%] w-[62%] rotate-[-5deg] rounded-md object-cover shadow-2xl"/>
-          {draft.images[1] && <img src={draft.images[1]} alt="" className="absolute bottom-0 right-[4%] h-[62%] w-[44%] rotate-[6deg] rounded-md object-cover shadow-2xl"/>}
-          <span className={cn('absolute left-0 top-[18%] rounded-full px-3 py-1.5 text-[10px] font-extrabold shadow-lg', bold ? 'bg-white text-[#141414]' : 'bg-white')}>{ebook ? 'Practical prompts inside' : `${draft.modules.length} focused lessons`}</span>
-          <span className="absolute bottom-[10%] left-[4%] rounded-full bg-[var(--accent)] px-3 py-1.5 text-[10px] font-extrabold text-white shadow-lg">{ebook ? 'Instant download' : 'Watch at your pace'}</span>
+          <div className={cn('rich-copy mt-7 text-sm leading-7', muted)} dangerouslySetInnerHTML={{ __html: safeHtml(draft.about) }}/>
+          {author.name && <div className="mt-6 flex items-center gap-3">
+            <AuthorPhoto src={author.image} name={author.name} className="h-11 w-11 rounded-full text-sm"/>
+            <div><b className="block text-xs">{ebook ? 'Written' : 'Taught'} by {author.name}</b><small className={cn('text-[10px]', muted)}>{author.role}</small></div>
+          </div>}
         </div>
       </section>
 
-      {ebook && draft.images.length > 0 && <section className="mx-auto max-w-[1120px] px-5 py-12">
-        <span className={eyebrow}>{bold ? 'See what’s inside' : 'A closer look'}</span>
-        <h2 className={cn('mt-3 max-w-[560px] text-3xl leading-tight', heading)}>{bold ? 'A playbook built for action.' : 'Made to be read, marked, and returned to.'}</h2>
+      {ebook && draft.images.length > 1 && <section className="mx-auto max-w-[1120px] px-5 py-12">
+        <span className={eyebrow}>A closer look</span>
+        <h2 className={cn('mt-3 max-w-[560px] text-3xl leading-tight', heading)}>Take a look inside.</h2>
         <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-3">
           {draft.images.map((image, index) => <figure key={index} className={cn('overflow-hidden rounded-2xl border', card)}>
             <img src={image} alt={`${draft.title} view ${index + 1}`} className={cn('h-72 w-full object-contain p-4', bold ? 'bg-white/5' : 'bg-[#F4EADB]')}/>
-            <figcaption className={cn('px-4 py-3 text-[11px] font-extrabold', muted)}>{GALLERY_CAPTIONS[index] ?? `View ${index + 1}`}</figcaption>
           </figure>)}
         </div>
       </section>}
 
       {approved[0] && <section className={cn('border-y', bold ? 'border-white/10' : 'border-[#E9DDCB]')}>
         <div className="mx-auto grid max-w-[1120px] items-center gap-6 px-5 py-10 sm:grid-cols-[auto_auto_minmax(0,1fr)] sm:gap-12">
-          <div><strong className={cn('block text-3xl', heading)}>{approved.length}</strong><span className={cn('text-[10px]', muted)}>approved reviews</span></div>
+          <div><strong className={cn('block text-3xl', heading)}>{approved.length}</strong><span className={cn('text-[10px]', muted)}>{approved.length === 1 ? 'review' : 'reviews'}</span></div>
           <div><strong className={cn('block text-3xl', heading)}>{(approved.reduce((sum, review) => sum + review.rating, 0) / approved.length).toFixed(1)}/5</strong><span className={cn('text-[10px]', muted)}>reader rating</span></div>
           <blockquote className={cn('text-lg leading-snug', heading)}>“{approved[0].text}”<cite className={cn('mt-2 block font-sans text-[11px] normal-case not-italic', muted)}>— {approved[0].name}</cite></blockquote>
         </div>
       </section>}
 
-      <section id="learn" className="mx-auto max-w-[1120px] px-5 py-14">
+      {points.length > 0 && <section id="learn" className="mx-auto max-w-[1120px] px-5 py-14">
         <span className={eyebrow}>{ebook ? 'Inside the book' : 'Inside the course'}</span>
-        <h2 className={cn('mt-3 text-3xl leading-tight', heading)}>Clarity you can put to work today.</h2>
-        <p className={cn('mt-2 max-w-[520px] text-sm', muted)}>No filler. Just grounded ideas, examples, and prompts to move you forward.</p>
+        <h2 className={cn('mt-3 text-3xl leading-tight', heading)}>What you’ll take away.</h2>
         <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-3">
           {ebook
             ? draft.highlights.filter(item => item.title.trim()).map(item => <LearnCard key={item.title} card={card} muted={muted} title={item.title} detail={item.detail} icon={<span className="text-xl leading-none">•</span>}/>)
             : draft.modules.map((module, index) => <LearnCard key={module.id} card={card} muted={muted} title={module.title} detail={`Lesson ${String(index + 1).padStart(2, '0')}`} icon={<Play size={15} fill="currentColor"/>}/>)}
         </div>
-      </section>
+      </section>}
 
-      <section className={cn(bold ? 'bg-white/5' : 'bg-[#F4EADB]')}>
+      {(author.bio || author.role) && <section className={cn(bold ? 'bg-white/5' : 'bg-[#F4EADB]')}>
         <div className="mx-auto grid max-w-[1120px] items-center gap-8 px-5 py-14 md:grid-cols-[280px_minmax(0,1fr)]">
-          <AuthorPhoto src={author.image} name={author.name} className="h-72 w-full rounded-2xl text-6xl shadow-xl md:h-80"/>
+          <AuthorPhoto src={author.image} name={author.name} className="h-64 w-full max-w-[280px] rounded-2xl text-6xl shadow-xl md:h-80"/>
           <div>
             <span className={eyebrow}>About the {ebook ? 'author' : 'teacher'}</span>
-            <h2 className={cn('mt-3 text-3xl leading-tight', heading)}>{author.name} helps thoughtful creators become unmistakable.</h2>
-            <p className={cn('mt-4 text-sm leading-7', muted)}>{author.bio}</p>
+            <h2 className={cn('mt-3 text-3xl leading-tight', heading)}>{author.name}</h2>
+            {author.role && <p className="mt-2 text-sm font-bold">{author.role}</p>}
+            <p className={cn('mt-4 whitespace-pre-line text-sm leading-7', muted)}>{author.bio}</p>
           </div>
         </div>
-      </section>
+      </section>}
 
       {(approved.length > 0 || draft.collectReviews) && <section id="reviews" className="mx-auto max-w-[1120px] px-5 py-14">
         {approved.length > 0 && <>
           <span className={eyebrow}>Reader notes</span>
-          <h2 className={cn('mt-3 text-3xl leading-tight', heading)}>Loved by people building meaningful things.</h2>
+          <h2 className={cn('mt-3 text-3xl leading-tight', heading)}>What buyers are saying.</h2>
           <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-3">
             {approved.map(review => <article key={review.id} className={cn('rounded-2xl border p-5', card)}>
               <span className="flex gap-0.5 text-[var(--accent)]">{Array.from({ length: 5 }, (_, index) => <Star key={index} size={13} fill="currentColor"/>)}</span>
@@ -153,26 +159,17 @@ function Storefront({ kind }: { kind: BuilderKind }) {
         </>}
         {draft.collectReviews && <div className={cn('mt-8 rounded-2xl border p-6', card)}>
           {commentSent
-            ? <p className="flex items-center gap-3 text-sm"><Check size={18} className="text-[var(--accent)]"/><span><b className="block">Thank you for sharing.</b><span className={muted}>Your comment was sent to {author.name} for approval.</span></span></p>
+            ? <p className="flex items-center gap-3 text-sm"><Check size={18} className="text-[var(--accent)]"/><span><b className="block">Thank you for sharing.</b><span className={muted}>We’ve received your comment.</span></span></p>
             : <form onSubmit={event => { event.preventDefault(); setCommentSent(true) }} className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-              <div className="md:col-span-2"><span className={eyebrow}>Share your experience</span><h3 className={cn('mt-2 text-xl', heading)}>What did this {ebook ? 'book' : 'course'} help you see differently?</h3><p className={cn('mt-1 text-[11px]', muted)}>Your comment will appear after the author approves it.</p></div>
+              <div className="md:col-span-2"><span className={eyebrow}>Share your experience</span><h3 className={cn('mt-2 text-xl', heading)}>What did this {ebook ? 'book' : 'course'} help you see differently?</h3></div>
               <input required placeholder="Your name" className={fieldClass(bold)}/>
               <textarea required rows={3} placeholder="Write a thoughtful comment…" className={cn(fieldClass(bold), 'h-auto py-3 md:row-span-2')}/>
-              <button type="submit" className="inline-flex items-center justify-center gap-2 self-start rounded-xl bg-[var(--accent)] px-5 py-3 text-xs font-extrabold text-white hover:brightness-110">Send for approval <ArrowRight size={13}/></button>
+              <button type="submit" className="inline-flex items-center justify-center gap-2 self-start rounded-xl bg-[var(--accent)] px-5 py-3 text-xs font-extrabold text-white hover:brightness-110">Submit <ArrowRight size={13}/></button>
             </form>}
         </div>}
       </section>}
 
-      {other.title && <section className="mx-auto max-w-[1120px] px-5 pb-14">
-        <span className={eyebrow}>More from {firstName}</span>
-        <h2 className={cn('mt-3 text-3xl leading-tight', heading)}>Keep building your creative practice.</h2>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          <RelatedCard card={card} muted={muted} icon={ebook ? <Play size={22} fill="currentColor"/> : <FileText size={22}/>} tag={ebook ? 'Course' : 'E-book'} title={other.title} note={`${ebook ? `${other.modules.length} lessons` : 'Instant download'} · ${formatMoney(other.price, other.currency)}`}/>
-          <RelatedCard card={card} muted={muted} icon={<FileText size={22}/>} tag="Workbook" title="The Message Map" note="Printable guide · sample"/>
-        </div>
-      </section>}
-
-      <section className="bg-[var(--accent)] text-white">
+      {freeChapter && <section className="bg-[var(--accent)] text-white">
         <div className="mx-auto grid max-w-[1120px] items-center gap-8 px-5 py-14 md:grid-cols-2">
           <div>
             <span className="text-[10px] font-extrabold uppercase tracking-[.18em] text-white/80">Not ready today?</span>
@@ -187,7 +184,7 @@ function Storefront({ kind }: { kind: BuilderKind }) {
               <small className="text-[10px] text-white/75 sm:col-span-2">No noise, ever. Unsubscribe anytime.</small>
             </form>}
         </div>
-      </section>
+      </section>}
     </main>
 
     <footer className={cn('mx-auto flex max-w-[1120px] flex-wrap items-center gap-4 px-5 py-8 text-[10px]', muted)}>
@@ -196,7 +193,7 @@ function Storefront({ kind }: { kind: BuilderKind }) {
       <span className="sm:ml-auto">Payments and delivery by <b>MyCliq Pay</b></span>
     </footer>
 
-    {!joined && <button type="button" onClick={() => setInterestOpen(true)} className="fixed bottom-5 right-5 z-30 flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left text-[#1E1E1E] shadow-[0_18px_45px_rgba(0,0,0,.22)] hover:-translate-y-0.5">
+    {freeChapter && !joined && <button type="button" onClick={() => setInterestOpen(true)} className="fixed bottom-5 right-5 z-30 flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left text-[#1E1E1E] shadow-[0_18px_45px_rgba(0,0,0,.22)] hover:-translate-y-0.5">
       <span className="grid h-9 w-9 place-items-center rounded-xl bg-[var(--accent)] text-white"><Sparkles size={16}/></span>
       <span><b className="block text-xs">Curious, but not ready?</b><small className="text-[10px] text-[#6B6B6B]">Get a free {ebook ? 'chapter' : 'lesson'}</small></span>
     </button>}
@@ -234,13 +231,6 @@ function LearnCard({ card, muted, title, detail, icon }: { card: string; muted: 
     <span className="grid h-9 w-9 place-items-center rounded-xl bg-[var(--accent)] text-white">{icon}</span>
     <h3 className="mt-4 text-sm font-extrabold">{title}</h3>
     {detail && <p className={cn('mt-1.5 text-xs leading-5', muted)}>{detail}</p>}
-  </article>
-}
-
-function RelatedCard({ card, muted, icon, tag, title, note }: { card: string; muted: string; icon: ReactNode; tag: string; title: string; note: string }) {
-  return <article className={cn('flex items-center gap-4 rounded-2xl border p-4', card)}>
-    <span className="grid h-20 w-20 shrink-0 place-items-center rounded-xl bg-[var(--accent)] text-white">{icon}</span>
-    <div className="min-w-0"><span className="text-[9px] font-extrabold uppercase tracking-[.14em] text-[var(--accent)]">{tag}</span><h3 className="mt-1 truncate text-sm font-extrabold">{title}</h3><p className={cn('mt-0.5 text-[11px]', muted)}>{note}</p></div>
   </article>
 }
 

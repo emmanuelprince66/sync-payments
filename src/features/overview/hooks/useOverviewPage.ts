@@ -13,6 +13,7 @@ import { paths } from '@/routes/paths'
 import { useDisclosure } from '@/hooks/useDisclosure'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useAuthStore } from '@/stores/auth-store'
+import { isReloading } from '@/lib/query-state'
 // Reconciliation is switched off for now; restore with the card in OverviewPage.
 // import { SAMPLE_RECONCILIATION } from '../sample'
 
@@ -96,7 +97,7 @@ export function useOverviewPage() {
   return {
     /** lib/access-map: transactions (stats, chart, recent), manageWallet (balance card), any transfer right. */
     can: { viewTransactions: permissions.canViewTransactions, manageWallet: permissions.canManageWallet, transfer: permissions.canOpenPayments },
-    loading: banks.loading || (account.isLoading && !data),
+    loading: banks.loading || isReloading(account),
     date: now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
     greeting: `${greeting(now)}${user?.firstname ? `, ${user.firstname}` : ''}`,
     needsKyc: banks.needsKyc && permissions.canManageSetup,

@@ -1,5 +1,5 @@
 import { env } from '@/config/env'
-import { firstApiError } from '@/lib/api-error'
+import { firstApiError, friendlyFetch, statusMessage, unansweredWrite, UnconfirmedError } from '@/lib/api-error'
 import { useAuthStore } from '@/stores/auth-store'
 import { PLAN_GATE_COPY, planGateKind } from '@/stores/plan-gate-store'
 
@@ -26,7 +26,7 @@ const messageFrom = (data: unknown, fallback: string) => firstApiError(data, fal
  */
 export async function apiRequest<T>(path: string, { body, auth = true, headers, ...init }: RequestOptions = {}): Promise<T> {
   const token = useAuthStore.getState().accessToken
-  const response = await fetch(`${env.apiBaseUrl}${path.replace(/^\//, '')}`, {
+  const response = await friendlyFetch(`${env.apiBaseUrl}${path.replace(/^\//, '')}`, {
     ...init,
     headers: {
       Accept: 'application/json',
@@ -43,13 +43,14 @@ export async function apiRequest<T>(path: string, { body, auth = true, headers, 
 
   if (!response.ok) {
     if (response.status === 401 && auth) useAuthStore.getState().logout()
+    if (unansweredWrite(init.method, response.status)) throw new UnconfirmedError()
     // Sync Pay has no subscription plans, so a plan refusal ("1" / "2" / "3") opens no upgrade popup;
     // it only reads as a sentence instead of a bare code.
     const planKind = planGateKind(data)
     if (planKind) {
       throw new ApiError(PLAN_GATE_COPY[planKind].short, response.status, data)
     }
-    throw new ApiError(messageFrom(data, `Request failed (${response.status})`), response.status, data)
+    throw new ApiError(messageFrom(data, statusMessage(response.status)), response.status, data)
   }
   return data as T
 }

@@ -1,3 +1,4 @@
+import { paymentMethodLabel, paymentMethodOf } from '@/lib/payment-method'
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiRequest } from '@/lib/api-client'
 import { isoDay } from '@/lib/format'
@@ -7,6 +8,7 @@ import { queryKeys } from './query-keys'
 import { addMockBranch, getMockAddedBranches, getMockWallet } from './sample/branches'
 import { useTerminals } from './terminals'
 import { useBusinessBanks, useCreateSubAccount } from './transactions'
+import { isReloading } from '@/lib/query-state'
 
 /**
  * Branches, the way sink-inventory models them: a branch is one of the business's
@@ -46,8 +48,6 @@ type WalletParams = { page: number; limit: number; startDate?: string; endDate?:
 
 const STATUS_LABELS: Record<string, WalletRow['status']> = { SUCCESS: 'Completed', FAILED: 'Failed', REVERSED: 'Reversed' }
 
-const channelLabel = (mode: string) => (mode === 'STORE' ? 'In store' : mode === 'OUTSTORE' ? 'Online' : mode || 'Transfer')
-
 const mapRow = (bankId: string) => (value: unknown, index: number): WalletRow => {
   const row = asRecord(value)
   return {
@@ -55,7 +55,7 @@ const mapRow = (bankId: string) => (value: unknown, index: number): WalletRow =>
     bankId,
     counterparty: str(row.account_name) || 'Unknown',
     type: str(row.type).toUpperCase() === 'CREDIT' ? 'CREDIT' : 'DEBIT',
-    channel: channelLabel(str(row.mode)),
+    channel: paymentMethodLabel(paymentMethodOf({ method: str(row.payment_method), mode: str(row.mode) || str(row.source), type: str(row.type).toUpperCase() === 'CREDIT' ? 'CREDIT' : 'DEBIT', description: str(row.description), accountNumber: str(row.account_number), bankName: str(row.bank_name) })),
     amount: num(row.amount),
     description: str(row.description),
     status: STATUS_LABELS[str(row.status).toUpperCase()] ?? 'Pending',
@@ -127,7 +127,7 @@ export const useBranchTransactions = (bankId: string | null, page: number, limit
   return {
     rows,
     pages: Math.max(1, ...results.map(result => result.data?.pages ?? 1)),
-    isLoading: isLoading || results.some(result => result.isLoading),
+    isLoading: isLoading || results.some(isReloading),
     isError: results.some(result => result.isError),
   }
 }

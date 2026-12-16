@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { isCreatorLive, useCreatorAudience, useCreatorProduct } from '@/api/creator'
+import { isCreatorLive, useCreatorAudience, useCreatorProduct, useCreatorProfile } from '@/api/creator'
 import { useDebounce } from '@/hooks/useDebounce'
 import { formatMoney } from '@/lib/money'
 import { useNavigate } from 'react-router'
@@ -7,8 +7,9 @@ import { toast } from 'sonner'
 import { useFormatMoney } from '@/hooks/useFormatMoney'
 import { isoDay } from '@/lib/format'
 import { creatorBuilderPath, paths } from '@/routes/paths'
-import { useOpenStorefront } from '../previewTab'
+import { publicPageUrl, useOpenStorefront } from '../previewTab'
 import { PRODUCT_SALES, PRODUCT_VISITS, PRODUCTS, type ProductSale, type SaleStatus } from '../data'
+import { isReloading } from '@/lib/query-state'
 
 export type SalesFilter = 'ALL' | SaleStatus | 'AFFILIATE'
 
@@ -97,12 +98,15 @@ export function useProductSales(productId: string | undefined) {
 
   // Live: the product's own totals, and its paying customers from the audience endpoint (no order list yet).
   const liveProduct = useCreatorProduct(live ? productId ?? null : null)
+  const handle = useCreatorProfile().data?.handle ?? ''
   const [buyerSearch, setBuyerSearch] = useState('')
   const [buyerPage, setBuyerPage] = useState(1)
   const buyerTerm = useDebounce(buyerSearch, 400)
   const buyers = useCreatorAudience({ productId, status: 'Customer', search: buyerTerm || undefined, page: buyerPage }, live && Boolean(productId))
   const liveInfo = liveProduct.data && {
     product: liveProduct.data,
+    /** Where buyers open this product ('' until the creator has a link name). */
+    url: handle && liveProduct.data.slug ? publicPageUrl(handle, liveProduct.data.slug) : '',
     kind: liveProduct.data.type === 'COURSE' ? 'course' as const : 'ebook' as const,
     price: formatMoney(liveProduct.data.price, liveProduct.data.currency),
     sales: liveProduct.data.salesCount.toLocaleString(),
@@ -110,7 +114,7 @@ export function useProductSales(productId: string | undefined) {
     kpis: buyers.data?.kpis,
     buyers: buyers.data?.people ?? [],
     buyersTotal: buyers.data?.total ?? 0,
-    buyersLoading: buyers.isLoading,
+    buyersLoading: isReloading(buyers),
   }
 
   return {

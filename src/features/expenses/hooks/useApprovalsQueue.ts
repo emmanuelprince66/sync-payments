@@ -6,6 +6,7 @@ import { useAuthStore } from '@/stores/auth-store'
 import { fromTransfer } from '../approval-items'
 import { useApprovalDecision } from './useApprovalDecision'
 import { useDateRangeFilter } from '@/hooks/useDateRangeFilter'
+import { isReloading } from '@/lib/query-state'
 
 /** sink's ExpenseApprovals filters, in its order. 'ALL' is a value the list endpoint understands. */
 export const APPROVAL_FILTERS = [
@@ -42,8 +43,8 @@ export function useApprovalsQueue() {
   return {
     allowed,
     canApprove: permissions.canApprove,
-    loading: transfers.isLoading && !transfers.data,
-    refreshing: transfers.isFetching && Boolean(transfers.data),
+    loading: isReloading(transfers),
+    refreshing: transfers.isFetching && !isReloading(transfers),
     items,
     total: transfers.data?.total ?? 0,
     subtitle: permissions.canApprove

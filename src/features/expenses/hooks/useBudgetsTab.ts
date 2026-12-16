@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useBudgets, useCategorySpend, useExpensePermissions, type Budget } from '@/api/expenses'
 import { useFormatMoney } from '@/hooks/useFormatMoney'
 import type { DateRange } from '@/components/ui/DateRangeFilter'
+import { isReloading } from '@/lib/query-state'
 
 /** Share of a budget used before it is flagged as running low. */
 export const NEAR_LIMIT = 80
@@ -51,7 +52,7 @@ export function useBudgetsTab() {
   const unbudgeted = year === THIS_YEAR ? (spend.data ?? []).filter(row => row.spent > 0 && !rows.some(budget => budget.categoryId === row.id)) : []
 
   return {
-    loading: (budgets.isLoading && !budgets.data) || (spend.isLoading && !spend.data),
+    loading: isReloading(budgets) || (spend.isLoading && !spend.data),
     /** Owners and people who log expenses set budgets (sink shows Create Budget to anyone on the page). */
     canManage: isOwner || canLog,
     money,

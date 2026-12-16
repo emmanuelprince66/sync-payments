@@ -11,7 +11,7 @@ export function BranchTransactionModal({ row, branchName, onClose }: { row: Wall
   const details: [string, string][] = [
     ['Sender / customer', row.counterparty],
     ['Branch', branchName ?? '—'],
-    ['Source', row.channel],
+    ['Payment method', row.channel],
     ['Description', row.description || '—'],
     ['Date & time', formatActivityDate(row.createdAt)],
   ]

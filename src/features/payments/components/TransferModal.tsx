@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle2, Loader2, Plus, ShieldCheck, Split, X } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Clock3, Loader2, Plus, ShieldCheck, Split, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { KitEmpty, KitMoneyField } from '@/components/ui/KitExtras'
 import { KitField, KitSelect } from '@/components/ui/KitForm'
@@ -11,6 +11,7 @@ import { ReceiptModal } from '@/features/transactions/components/ReceiptModal'
 import { useBusinessCurrency } from '@/hooks/useCurrencySymbol'
 import { cn } from '@/lib/cn'
 import { useTransferFlow, type TransferFlow } from '../hooks/useTransferFlow'
+import { UnconfirmedPayment } from './UnconfirmedPayment'
 
 /**
  * sink-inventory's transfer, as a dialog: Transfer Funds (balance, recent recipient, bank, account
@@ -143,8 +144,8 @@ function ConfirmRow({ label, value, strong, tone }: { label: string; value: stri
 function ConfirmTransfer({ flow, onClose }: { flow: TransferFlow; onClose: () => void }) {
   return <>
     <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-6 py-4">
-      <button type="button" onClick={flow.back} disabled={flow.submitting} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-bold text-foreground/75 hover:bg-muted"><ArrowLeft size={14}/> Back</button>
-      <CloseButton onClose={onClose}/>
+      <button type="button" onClick={flow.back} disabled={flow.submitting || flow.outcome !== 'none'} className="flex items-center gap-1.5 disabled:opacity-40 rounded-lg border border-border px-3 py-2 text-xs font-bold text-foreground/75 hover:bg-muted"><ArrowLeft size={14}/> Back</button>
+      {!flow.submitting && <CloseButton onClose={onClose}/>}
     </div>
     <div className="min-h-0 flex-1 overflow-y-auto p-6">
       <ModalTitle className="text-xl font-extrabold">Confirm Transfer</ModalTitle>
@@ -165,6 +166,7 @@ function ConfirmTransfer({ flow, onClose }: { flow: TransferFlow; onClose: () =>
         {flow.narration && <div className="border-t border-border pt-3"><ConfirmRow label="Narration:" value={flow.narration}/></div>}
       </div>
       {flow.feesAreEstimate && <p className="mt-3 text-[11px] text-muted-foreground">The charges are an estimate and are confirmed when the payout runs.</p>}
+      {flow.outcome !== 'none' ? <UnconfirmedPayment flow={flow}/> : <>
       <p className="mt-6 text-xs font-semibold text-foreground/75">Enter 4-digit PIN</p>
       <div className="mx-auto max-w-[260px] [&>div]:mt-3 [&>div]:justify-center"><OtpInput value={flow.pin} onChange={flow.setPin} length={4}/></div>
       {flow.error && <div className="mt-4"><ErrorNote>{flow.error}</ErrorNote></div>}
@@ -172,6 +174,7 @@ function ConfirmTransfer({ flow, onClose }: { flow: TransferFlow; onClose: () =>
         <KitButton onClick={flow.submit} loading={flow.submitting} disabled={flow.pin.length !== 4} className="h-12 w-full text-sm">{flow.submitting ? 'Processing...' : flow.isExpenseAccount ? 'Submit for approval' : 'Complete Transfer'}</KitButton>
         <KitButton variant="secondary" onClick={flow.back} disabled={flow.submitting} className="h-12 w-full text-sm">Cancel</KitButton>
       </div>
+      </>}
     </div>
   </>
 }
@@ -183,6 +186,12 @@ function TransferDialog({ bankId, onClose }: { bankId?: string; onClose: () => v
 
   let body: ReactNode
   if (!flow.canInitiate) body = <><div className="flex justify-end px-4 pt-4"><CloseButton onClose={onClose}/></div><KitEmpty icon={<ShieldCheck size={18}/>} title="You can't start transfers" note="Ask the business owner to give you the transfer permission." className="pb-8"/></>
+  else if (flow.processing) body = <div className="p-8 text-center">
+    <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#E8F2FF] text-[#1367D8]"><Clock3 size={22}/></span>
+    <ModalTitle className="mt-4 text-lg font-extrabold">Payment is processing</ModalTitle>
+    <p className="mt-2 text-xs leading-5 text-muted-foreground">The bank is completing it. Please don’t send it again: the list will show when it’s done.</p>
+    <KitButton onClick={onClose} className="mt-6 h-12 w-full text-sm">Done</KitButton>
+  </div>
   else if (flow.submittedForApproval) body = <div className="p-8 text-center">
     <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-accent text-brand"><CheckCircle2 size={22}/></span>
     <ModalTitle className="mt-4 text-lg font-extrabold">Submitted for approval</ModalTitle>

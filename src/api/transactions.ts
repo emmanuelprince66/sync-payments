@@ -1,6 +1,8 @@
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo } from 'react'
 import { apiRequest, mockDelay } from '@/lib/api-client'
+import { idempotencyHeader } from '@/lib/idempotency'
+import { paymentMethodOf, type PaymentMethod } from '@/lib/payment-method'
 import { isoDay } from '@/lib/format'
 import { ACCESS } from '@/lib/access-map'
 import { allows } from '@/lib/sink-permissions'
@@ -105,11 +107,6 @@ export type TransactionFilter = 'ALL' | 'CREDIT' | 'DEBIT' | 'TRANSFER' | 'CARD'
 export type TransactionStatusFilter = 'ALL' | 'SUCCESS' | 'FAILED' | 'PENDING' | 'REVERSED'
 export type TransactionQuery = { page: number; search: string; filter: TransactionFilter; status?: TransactionStatusFilter; startDate: string; endDate: string; limit?: number }
 
-const MODE_MATCH: Record<'TRANSFER' | 'CARD' | 'ONLINE', RegExp> = {
-  TRANSFER: /TRANSFER|BANK|NIP|NIBSS/i,
-  CARD: /CARD|POS|TERMINAL/i,
-  ONLINE: /ONLINE/i,
-}
 const STATUS_MATCH: Record<Exclude<TransactionStatusFilter, 'ALL'>, RegExp> = {
   SUCCESS: /^(SUCCESS|SUCCESSFUL|COMPLETED)$/,
   FAILED: /^(FAILED|DECLINED)$/,
@@ -119,7 +116,7 @@ const STATUS_MATCH: Record<Exclude<TransactionStatusFilter, 'ALL'>, RegExp> = {
 
 /** True when a row fits the chosen type/mode and status. Also guards a page when the backend ignores a param. */
 export const matchesTransactionFilters = (trx: WalletTrx, filter: TransactionFilter, status: TransactionStatusFilter = 'ALL') =>
-  (filter === 'ALL' || (filter === 'CREDIT' || filter === 'DEBIT' ? trx.type === filter : MODE_MATCH[filter].test(trx.channel))) &&
+  (filter === 'ALL' || (filter === 'CREDIT' || filter === 'DEBIT' ? trx.type === filter : trx.method === filter)) &&
   (status === 'ALL' || STATUS_MATCH[status].test(trx.status))
 
 export type WalletTrx = {
@@ -128,7 +125,9 @@ export type WalletTrx = {
   accountNumber: string
   bankName: string
   type: 'CREDIT' | 'DEBIT'
+  /** The backend's `mode`: where it happened (STORE, OUTSTORE) or how, depending on the row. Show `method` instead. */
   channel: string
+  method: PaymentMethod
   isBnpl: boolean
   bnplReference: string
   amount: number
@@ -150,13 +149,16 @@ export type WalletAccountPage = {
 
 const mapTrx = (value: unknown, index: number): WalletTrx => {
   const trx = asRecord(value)
+  const type = str(trx.type).toUpperCase() === 'CREDIT' ? 'CREDIT' : 'DEBIT'
+  const mode = str(trx.mode) || str(trx.source)
   return {
     id: str(trx.id) || `trx-${index}`,
     accountName: str(trx.account_name),
     accountNumber: str(trx.account_number),
     bankName: str(trx.bank_name),
-    type: str(trx.type).toUpperCase() === 'CREDIT' ? 'CREDIT' : 'DEBIT',
-    channel: str(trx.mode) || str(trx.source) || '-',
+    type,
+    channel: mode || '-',
+    method: paymentMethodOf({ method: str(trx.payment_method), mode, type, description: str(trx.description) || str(trx.narration), accountNumber: str(trx.account_number), bankName: str(trx.bank_name) }),
     isBnpl: trx.is_bnpl === true,
     bnplReference: str(asRecord(trx.bnpl_details).order_reference),
     amount: num(trx.amount),
@@ -174,11 +176,11 @@ const walletDetails = (response: unknown): WalletAccountPage['wallet'] => {
   return Object.keys(details).length ? { balance: num(details.balance), accountName: str(details.account_name), accountNumber: str(details.account_number), bankName: str(details.bank_name) } : null
 }
 
-const getWalletPage = async (bankId: string, query: TransactionQuery): Promise<WalletAccountPage> => {
+export const getWalletPage = async (bankId: string, query: TransactionQuery): Promise<WalletAccountPage> => {
   const params = new URLSearchParams({ page: String(query.page), limit: String(query.limit ?? TRANSACTIONS_PAGE_SIZE) })
   if (query.search) params.set('search', query.search)
   if (query.filter === 'CREDIT' || query.filter === 'DEBIT') params.set('type', query.filter)
-  if (query.filter === 'TRANSFER' || query.filter === 'CARD' || query.filter === 'ONLINE') params.set('mode', query.filter)
+  if (query.filter === 'TRANSFER' || query.filter === 'CARD' || query.filter === 'ONLINE') params.set('payment_method', query.filter === 'TRANSFER' ? 'BANK' : query.filter)
   if (query.status && query.status !== 'ALL') params.set('status', query.status)
   if (query.startDate) params.set('start_date', query.startDate)
   if (query.endDate) params.set('end_date', query.endDate)
@@ -223,6 +225,8 @@ export const useWalletBalances = (banks: PaymentBank[]) => {
   banks.forEach((bank, index) => { balances[bank.id] = Number(results[index]?.data ?? 0) })
   return {
     balances,
+    /** Accounts whose balance this login may not read (staff who can pay but not manage the wallet). */
+    unreadable: Object.fromEntries(banks.map((bank, index) => [bank.id, results[index]?.isError === true])) as Record<string, boolean>,
     total: Object.values(balances).reduce((sum, value) => sum + value, 0),
     loading: results.some(result => result.isLoading),
     updatedAt: Math.max(0, ...results.map(result => result.dataUpdatedAt)),
@@ -347,12 +351,18 @@ export type TransferInput = { bankId: string; pin: string; ref: string; amount: 
 
 const transfer = async ({ bankId, pin, ref, amount, narration, categoryId }: TransferInput) => {
   if (!isLive()) return mockDelay({ transaction_id: `TRF${Date.now()}` }, 900)
-  return apiRequest<unknown>(`wallet/transfer/${bankId}/`, { method: 'POST', body: { pin, ref, amount, narration, category: categoryId } })
+  return apiRequest<unknown>(`wallet/transfer/${bankId}/`, { method: 'POST', headers: idempotencyHeader(), body: { pin, ref, amount, narration, category: categoryId } })
 }
 
 export const useTransfer = () => {
   const queryClient = useQueryClient()
-  return useMutation({ mutationFn: transfer, onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.wallet }) })
+  return useMutation({ mutationFn: transfer, onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.wallet }) })
+}
+
+/** The wallet transfer's own status, upper case; '' when the answer doesn't carry one. */
+export const transferStatus = (response: unknown) => {
+  const status = str(at(response, 'data.status')) || str(at(response, 'status'))
+  return /^[a-z_]+$/i.test(status) ? status.toUpperCase() : ''
 }
 
 /** Pulls the transaction id out of a transfer response (sink: extractTransactionId). */
@@ -395,7 +405,7 @@ export const useCreateSubAccount = () => {
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3600 * 1000).toISOString()
 
 const mockTrx = (id: string, accountName: string, bankName: string, type: WalletTrx['type'], channel: string, amount: number, description: string, status: string, hours: number, reference: string): WalletTrx => ({
-  id, accountName, accountNumber: '0123456789', bankName, type, channel, isBnpl: false, bnplReference: '', amount, charges: type === 'DEBIT' ? 25 : 0, description, status, createdAt: hoursAgo(hours), reference,
+  id, accountName, accountNumber: '0123456789', bankName, type, channel, method: paymentMethodOf({ mode: channel, type, description, accountNumber: '0123456789', bankName }), isBnpl: false, bnplReference: '', amount, charges: type === 'DEBIT' ? 25 : 0, description, status, createdAt: hoursAgo(hours), reference,
 })
 
 const MOCK_TRX: WalletTrx[] = [

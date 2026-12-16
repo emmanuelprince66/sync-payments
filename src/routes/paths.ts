@@ -11,6 +11,8 @@ export const paths = {
   branches: '/branches',
   payments: '/payments',
   expenses: '/expenses',
+  /** One expense category: its budget and everything recorded in it. */
+  expenseCategory: '/expenses/categories/:categoryId',
   invoices: '/invoices',
   invoiceNew: '/invoices/new',
   /** One invoice: `${paths.invoices}/:invoiceId` (the backend id). */
@@ -48,6 +50,7 @@ export const paths = {
   creatorPreview: '/creator/preview/:kind',
 } as const
 
+export const expenseCategoryPath = (categoryId: string) => paths.expenseCategory.replace(':categoryId', encodeURIComponent(categoryId))
 export const creatorBuilderPath = (kind: 'ebook' | 'course') => paths.creatorBuilder.replace(':kind', kind)
 export const creatorProductSalesPath = (productId: string) => paths.creatorProductSales.replace(':productId', productId)
 export const creatorPreviewPath = (kind: 'ebook' | 'course') => paths.creatorPreview.replace(':kind', kind)

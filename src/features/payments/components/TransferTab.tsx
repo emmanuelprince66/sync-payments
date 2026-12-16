@@ -9,6 +9,7 @@ import { useBusinessCurrency } from '@/hooks/useCurrencySymbol'
 import { initials } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import type { TransferFlow } from '../hooks/useTransferFlow'
+import { UnconfirmedPayment } from './UnconfirmedPayment'
 
 function Details({ flow }: { flow: TransferFlow }) {
   const { symbol } = useBusinessCurrency()
@@ -57,9 +58,11 @@ function Review({ flow }: { flow: TransferFlow }) {
       {rows.map(([label, value]) => <div key={label} className="flex justify-between gap-3 py-3 text-[10px]"><span className="shrink-0 text-muted-foreground">{label}</span><span className="text-right font-extrabold [overflow-wrap:anywhere]">{value}</span></div>)}
     </div>
     {flow.feesAreEstimate && <p className="mt-2 text-[10px] text-muted-foreground">The charges are an estimate and are confirmed when the payout runs.</p>}
+    {flow.outcome !== 'none' ? <UnconfirmedPayment flow={flow}/> : <>
     <p className="mt-6 text-center text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">Enter transaction PIN</p>
     <div className="mx-auto max-w-[260px] [&>div]:mt-3"><OtpInput value={flow.pin} onChange={flow.setPin} length={4}/></div>
     {flow.error && <p role="alert" className="mt-4 rounded-lg bg-[#FFF0F0] px-3 py-2 text-[10px] font-bold text-[#C72D34]">{flow.error}</p>}
+    </>}
   </div>
 }
 
@@ -74,8 +77,8 @@ export function TransferTab({ flow }: { flow: TransferFlow }) {
       </div>
       {flow.step === 1 ? <Details flow={flow}/> : <Review flow={flow}/>}
       <div className="flex justify-between gap-2 border-t border-border px-6 py-4">
-        <KitButton variant="secondary" disabled={flow.submitting} onClick={flow.step === 1 ? flow.cancel : flow.back}>{flow.step === 1 ? 'Cancel' : 'Back'}</KitButton>
-        <KitButton onClick={flow.step === 1 ? flow.next : flow.submit} loading={flow.submitting} disabled={flow.step === 2 && flow.pin.length !== 4}>{flow.step === 1 ? 'Review transfer' : flow.isExpenseAccount ? 'Submit for approval' : `Send ${flow.amount}`} <ArrowRight size={14}/></KitButton>
+        <KitButton variant="secondary" disabled={flow.submitting} onClick={flow.step === 1 || flow.outcome !== 'none' ? flow.cancel : flow.back}>{flow.outcome !== 'none' ? 'Close' : flow.step === 1 ? 'Cancel' : 'Back'}</KitButton>
+        <KitButton onClick={flow.step === 1 ? flow.next : flow.submit} loading={flow.submitting} disabled={flow.step === 2 && (flow.pin.length !== 4 || flow.outcome !== 'none')}>{flow.step === 1 ? 'Review transfer' : flow.isExpenseAccount ? 'Submit for approval' : `Send ${flow.amount}`} <ArrowRight size={14}/></KitButton>
       </div>
     </section>
     <aside className="flex min-w-0 flex-col gap-4">

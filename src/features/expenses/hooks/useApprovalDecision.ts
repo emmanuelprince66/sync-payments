@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { errorMessage } from '@/api/auth'
 import { useApproveExpense, useApproveTransfer, useRejectExpense, useRejectTransfer } from '@/api/expenses'
+import { useCurrentBusinessId } from '@/api/business'
+import { transferStatus } from '@/api/transactions'
+import { expenseTransferStatus, FAILED_STATUS, outcomeUnknown, PROCESSING_STATUS } from '@/features/payments/confirmPayment'
 import { paths } from '@/routes/paths'
 import type { ApprovalItem } from '../approval-items'
 
@@ -31,6 +34,8 @@ export function useApprovalDecision() {
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
   const [needsPin, setNeedsPin] = useState(false)
+  const [checking, setChecking] = useState(false)
+  const { businessId } = useCurrentBusinessId()
 
   const approveExpense = useApproveExpense()
   const approveTransfer = useApproveTransfer()
@@ -48,13 +53,33 @@ export function useApprovalDecision() {
     if (fault === 'invalid') setPin('')
   }
 
+  const approved = (status: string) => {
+    if (FAILED_STATUS.test(status)) { setError('This payout did not go through. Nothing was sent to the beneficiary.'); setPin(''); return }
+    // 202 PROCESSING: approved, and the bank is still completing it.
+    if (PROCESSING_STATUS.test(status)) toast.info('Approved. The payment is processing', { description: 'The bank is completing it. The list will show when it’s done.' })
+    else toast.success('Transfer approved and sent')
+    close()
+  }
+
+  /** An approval that got no answer: read the payout's own status before saying anything. */
+  const confirmApproval = async (id: string) => {
+    setChecking(true)
+    setPin('')
+    const status = businessId ? await expenseTransferStatus(businessId, id) : null
+    setChecking(false)
+    if (status && !FAILED_STATUS.test(status)) { approved(status); return }
+    setError(status
+      ? 'This payout did not go through. Nothing was sent to the beneficiary.'
+      : 'We can’t confirm this yet, and it may have gone through. Close this and check its status in the list before approving again.')
+  }
+
   const approve = () => {
     if (!selected) return
     if (pin.length !== 4) { setError('Enter your 4-digit transaction PIN.'); return }
     setError('')
     const options = { onError: onFailure }
     // sink's toasts: "approved and sent" for a payout, plain "approved" for a logged expense (nothing moves).
-    if (selected.kind === 'transfer') approveTransfer.mutate({ id: selected.id, pin }, { ...options, onSuccess: () => { toast.success('Transfer approved and sent'); close() } })
+    if (selected.kind === 'transfer') approveTransfer.mutate({ id: selected.id, pin }, { onError: failure => { if (outcomeUnknown(failure)) void confirmApproval(selected.id); else onFailure(failure) }, onSuccess: response => approved(transferStatus(response)) })
     else approveExpense.mutate({ id: selected.id, pin }, { ...options, onSuccess: () => { toast.success('Expense approved'); close() } })
   }
 
@@ -85,7 +110,7 @@ export function useApprovalDecision() {
     back: () => { setMode('review'); setError(''); setNeedsPin(false) },
     approve,
     reject,
-    submitting: approveExpense.isPending || approveTransfer.isPending || rejectExpense.isPending || rejectTransfer.isPending,
+    submitting: checking || approveExpense.isPending || approveTransfer.isPending || rejectExpense.isPending || rejectTransfer.isPending,
   }
 }
 

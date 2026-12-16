@@ -8,6 +8,7 @@ import { useDebounce } from '@/hooks/useDebounce'
 import { useFormatMoney } from '@/hooks/useFormatMoney'
 import { paths } from '@/routes/paths'
 import { useCustomerInvoices } from './useCustomerInvoices'
+import { isReloading } from '@/lib/query-state'
 
 export type CustomerDialog = { mode: 'add' } | { mode: 'edit'; customer: Customer } | null
 
@@ -61,7 +62,8 @@ export function useCustomersPage() {
         ]
       : null,
     isLoading: query.isLoading,
-    isFetching: query.isFetching && !query.isLoading,
+    rowsLoading: isReloading(query),
+    isFetching: query.isFetching && !isReloading(query),
     isError: query.isError,
     retry: () => void query.refetch(),
     isFiltered: Boolean(search || status),

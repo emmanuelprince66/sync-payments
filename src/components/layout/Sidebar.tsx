@@ -105,7 +105,7 @@ export function Sidebar() {
     {open && <button type="button" aria-label="Close menu" onClick={close} className="fixed inset-0 z-30 bg-[#141414]/60 backdrop-blur-sm lg:hidden"/>}
     <aside
       ref={drawerRef}
-      className={cn('fixed inset-y-0 left-0 z-40 flex w-[248px] max-w-[85vw] flex-col bg-[#242424] text-white shadow-[15px_0_50px_rgba(0,0,0,.24)] transition-transform lg:shadow-none duration-300 lg:static lg:translate-x-0', open ? 'translate-x-0' : '-translate-x-full')}
+      className={cn('fixed inset-y-0 left-0 z-40 flex w-[248px] max-w-[85vw] flex-col bg-[#242424] text-white transition-transform lg:shadow-none duration-300 lg:static lg:translate-x-0', open ? 'translate-x-0 shadow-[15px_0_50px_rgba(0,0,0,.24)]' : '-translate-x-full')}
     >
       <div className="flex h-[76px] shrink-0 items-center justify-between border-b border-[#3E3E3E] px-5">
         <Logo inverse/>

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, apiRequest, mockDelay } from '@/lib/api-client'
+import { firstApiError } from '@/lib/api-error'
 import { useAuthStore } from '@/stores/auth-store'
 import { useSelectedBankStore } from '@/stores/selected-bank-store'
 import { requireBusinessId, useCurrentBusiness, useCurrentBusinessId, type BusinessBank } from './business'
@@ -77,44 +78,6 @@ export type IndividualUpgradeBody = { bvn?: string; nin?: string; address?: stri
 
 // ─── Errors ─────────────────────────────────────────────────────────────────
 
-const WRAPPERS = ['details', 'payload', 'errors', 'data']
-const isPlainObject = (value: unknown): value is UnknownRecord => typeof value === 'object' && value !== null && !Array.isArray(value)
-
-/**
- * The first human-readable message in an error body (ported from sink's
- * lib/apiError.ts). The wallet endpoints answer either {"message": "..."} or a
- * DRF field dictionary like {"business_type": ["... required ..."]}; reading
- * only `message` hid which field the server rejected.
- */
-export const firstApiError = (body: unknown, fallback: string, depth = 0): string => {
-  if (typeof body === 'string') return body.trim() || fallback
-  if (depth > 6 || !body) return fallback
-  if (Array.isArray(body)) {
-    for (const entry of body) {
-      const found = firstApiError(entry, '', depth + 1)
-      if (found) return found
-    }
-    return fallback
-  }
-  if (!isPlainObject(body)) return fallback
-  for (const key of ['message', 'error', 'detail']) {
-    const value = body[key]
-    if (typeof value === 'string' && value.trim()) return value.trim()
-  }
-  for (const key of WRAPPERS) {
-    if (key in body) {
-      const found = firstApiError(body[key], '', depth + 1)
-      if (found) return found
-    }
-  }
-  for (const [key, value] of Object.entries(body)) {
-    if (['message', 'error', 'detail', 'status_code', ...WRAPPERS].includes(key)) continue
-    const found = firstApiError(value, '', depth + 1)
-    if (found) return found
-  }
-  return fallback
-}
-
 /** Message for a failed KYC call: the field-level server error when there is one. */
 export const kycErrorMessage = (error: unknown, fallback: string) =>
   error instanceof ApiError ? firstApiError(error.data, error.message || fallback) : error instanceof Error && error.message ? error.message : fallback
@@ -137,7 +100,7 @@ export const buildKycStatus = (account: UnknownRecord, bankId: string | null, bu
   if (hasNin && hasBvn) completedTiers.push(2)
   if (hasNin && hasBvn && hasAddress) completedTiers.push(3)
 
-  const walletRecord = isPlainObject(account.wallet_details) ? account.wallet_details : null
+  const walletRecord = account.wallet_details && typeof account.wallet_details === 'object' && !Array.isArray(account.wallet_details) ? account.wallet_details as UnknownRecord : null
   const tierLabel = str(account.tier) || null
   const tier = parseTierNumber(tierLabel)
   // account_type is reported at the top level and again on the wallet; take whichever is present.

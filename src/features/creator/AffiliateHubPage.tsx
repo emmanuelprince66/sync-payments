@@ -14,6 +14,7 @@ import { comingSoon } from './comingSoon'
 import { CreatorHero, ProductArt } from './components/CreatorBits'
 import { AFFILIATE_PRODUCTS, AFFILIATE_STATS } from './data'
 import { useOpenStorefront } from './previewTab'
+import { isReloading } from '@/lib/query-state'
 
 const compact = (amount: number) => (amount >= 1_000_000 ? `₦${(amount / 1_000_000).toFixed(1).replace(/\.0$/, '')}m` : `₦${Math.round(amount / 1000)}k`)
 
@@ -103,7 +104,7 @@ export default function AffiliateHubPage() {
     <section className="grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-2xl border border-border bg-white md:grid-cols-3">
       <div className="flex items-center gap-3 p-5">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#FFF1E0] text-[#C25E00]"><BookOpen size={16}/></span>
-        <div><p className="text-[9px] text-muted-foreground">MyCliq platform fee</p><p className="text-lg font-extrabold">{localFee}%</p><p className="text-[9px] text-muted-foreground">Nigerian e-book sales in Naira</p></div>
+        <div><p className="text-[9px] text-muted-foreground">MyCliq platform fee</p><p className="text-lg font-extrabold">{localFee}% + ₦100</p><p className="text-[9px] text-muted-foreground">Naira sales. The ₦100 becomes 1.5% on higher prices</p></div>
       </div>
       <div className="flex items-center gap-3 border-t border-border p-5 md:border-l md:border-t-0">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#E8F2FF] text-[#1367D8]"><Globe size={16}/></span>
@@ -140,7 +141,7 @@ export default function AffiliateHubPage() {
           <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Find a product" aria-label="Find a product" className="w-full min-w-0 bg-transparent text-xs text-foreground outline-none"/>
         </label>
       </div>
-      {live && marketplace.isLoading
+      {live && isReloading(marketplace)
         ? <p className="py-10 text-center text-[11px] text-muted-foreground">Loading the marketplace…</p>
         : live && marketplace.isError
         ? <KitEmpty title="We couldn’t load the marketplace" note={marketplace.error.message} className="py-10" action={<KitButton onClick={() => void marketplace.refetch()}>Try again</KitButton>}/>

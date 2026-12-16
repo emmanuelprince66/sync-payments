@@ -1,11 +1,13 @@
 import { createColumnHelper } from '@tanstack/react-table'
 import { AlertTriangle, PencilLine, PiggyBank, Plus, Target, TrendingDown, Wallet } from 'lucide-react'
 import { useMemo } from 'react'
+import { Link } from 'react-router'
 import { formatActivityDate } from '@/api/http'
 import { DataTable } from '@/components/ui/DataTable'
 import { KitEmpty, KitSearch, kitTableClass, StatTile, StatTileSkeleton } from '@/components/ui/KitExtras'
 import { KitButton } from '@/components/ui/PaymentKit'
 import { cn } from '@/lib/cn'
+import { expenseCategoryPath } from '@/routes/paths'
 import { useBudgetsTab, type BudgetHealth, type BudgetRow } from '../hooks/useBudgetsTab'
 import { BudgetModal } from './BudgetModal'
 import { DateRangeFilter } from '@/components/ui/DateRangeFilter'
@@ -29,7 +31,7 @@ export function BudgetsTab() {
   const { money } = page
 
   const columns = useMemo(() => [
-    column.display({ id: 'category', header: 'Category', meta: { headerClassName: 'px-5', cellClassName: 'px-5' }, cell: ({ row: { original } }) => <div><p className="font-extrabold">{original.categoryName}</p><p className="mt-1 text-[9px] text-muted-foreground">{original.year} · {original.months} {original.months === 1 ? 'month' : 'months'}</p></div> }),
+    column.display({ id: 'category', header: 'Category', meta: { headerClassName: 'px-5', cellClassName: 'px-5' }, cell: ({ row: { original } }) => <div><Link to={expenseCategoryPath(original.categoryId)} className="font-extrabold hover:text-brand hover:underline">{original.categoryName}</Link><p className="mt-1 text-[9px] text-muted-foreground">{original.year} · {original.months} {original.months === 1 ? 'month' : 'months'}</p></div> }),
     column.display({ id: 'usage', header: 'Spent vs budget', cell: ({ row: { original } }) => <Usage row={original} money={money}/> }),
     column.display({ id: 'monthly', header: 'Monthly', meta: { headerClassName: 'text-right', cellClassName: 'text-right' }, cell: ({ row: { original } }) => <span className="font-bold text-foreground/70">{money(original.monthly || (original.months ? original.total / original.months : 0))}</span> }),
     column.display({ id: 'remaining', header: 'Remaining', meta: { headerClassName: 'text-right', cellClassName: 'text-right' }, cell: ({ row: { original } }) => <span className={cn('font-extrabold', original.remaining < 0 && 'text-[#C72D34]')}>{money(original.remaining)}</span> }),

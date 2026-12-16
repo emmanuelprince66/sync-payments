@@ -142,3 +142,17 @@
 .rich-copy ol { list-style: decimal; padding-left: 1.25rem; }
 .rich-copy strong, .rich-copy b { font-weight: 800; }
 .rich-copy em, .rich-copy i { font-style: italic; }
+
+/* Phones: iOS Safari zooms the whole page when an input's text is under 16px, so keep typed text at 16px there. */
+@media (max-width: 639px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='file']), select, textarea, [contenteditable='true'] { font-size: 16px !important; }
+}
+/* Phones: the sign-in screens' desktop sizes (9-11px) are too small to read. */
+@media (max-width: 639px) {
+  .auth-screen [data-ff='label'] { font-size: 12.5px; }
+  .auth-screen [data-ff='box'] { height: 48px; }
+  .auth-screen [role='alert'] { font-size: 12.5px; }
+  .auth-screen button[type='submit'] { min-height: 46px; font-size: 14px; }
+  .auth-screen [class*='text-[8px]'], .auth-screen [class*='text-[9px]'] { font-size: 11px; }
+  .auth-screen [class*='text-[10px]'], .auth-screen [class*='text-[11px]'] { font-size: 12.5px; }
+}

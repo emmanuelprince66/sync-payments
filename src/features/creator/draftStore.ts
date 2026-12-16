@@ -132,7 +132,8 @@ type DraftState = {
 }
 
 export const useCreatorDrafts = create<DraftState>(set => ({
-  drafts: initialDrafts(),
+  // Live, both builders start empty: the sample book must never show in a real creator's builder or preview.
+  drafts: isCreatorLive() ? { ebook: blankDraft(), course: blankDraft() } : initialDrafts(),
   // Live, the author and handle start empty and the creator's saved profile fills them: sample values must
   // never be saved to a real profile (a first save used to store "amara" and the sample tagline).
   author: isCreatorLive() ? { name: '', role: '', bio: '', image: '', pendingImage: null, payCharges: false } : {

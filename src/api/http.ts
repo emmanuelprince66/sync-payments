@@ -4,7 +4,7 @@
  */
 import { env } from '@/config/env'
 import { ApiError } from '@/lib/api-client'
-import { firstApiError } from '@/lib/api-error'
+import { firstApiError, friendlyFetch, statusMessage, unansweredWrite, UnconfirmedError } from '@/lib/api-error'
 import { useAuthStore } from '@/stores/auth-store'
 import { PLAN_GATE_COPY, planGateKind } from '@/stores/plan-gate-store'
 
@@ -22,7 +22,7 @@ export class MissingBusinessError extends ApiError {
 /** multipart/form-data request (product create/edit use FormData in sink-inventory). */
 export async function apiFormRequest<T>(path: string, method: 'POST' | 'PATCH', form: FormData): Promise<T> {
   const token = useAuthStore.getState().accessToken
-  const response = await fetch(`${env.apiBaseUrl}${path.replace(/^\//, '')}`, {
+  const response = await friendlyFetch(`${env.apiBaseUrl}${path.replace(/^\//, '')}`, {
     method,
     headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: form,
@@ -32,7 +32,8 @@ export async function apiFormRequest<T>(path: string, method: 'POST' | 'PATCH', 
   try { data = raw ? JSON.parse(raw) : null } catch { /* keep raw text */ }
   if (!response.ok) {
     if (response.status === 401) useAuthStore.getState().logout()
-    const message = firstApiError(data, `Request failed (${response.status})`)
+    const message = firstApiError(data, statusMessage(response.status))
+    if (unansweredWrite(method, response.status)) throw new UnconfirmedError()
     // Sync Pay has no subscription plans, so a plan refusal ("1" / "2" / "3") opens no upgrade popup;
     // it only reads as a sentence instead of a bare code.
     const planKind = planGateKind(data)

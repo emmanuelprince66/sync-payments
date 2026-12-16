@@ -2,7 +2,7 @@ import { ArrowRight, BarChart3, Globe, PenLine, Sparkles, Trash2 } from 'lucide-
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
-import { isCreatorLive, useCreatorProducts, useDeleteCreatorProduct, type CreatorProduct } from '@/api/creator'
+import { isCreatorLive, useCreatorProducts, useCreatorProfile, useDeleteCreatorProduct, type CreatorProduct } from '@/api/creator'
 import { KitEmpty } from '@/components/ui/KitExtras'
 import { KitPage, KitPageHeader } from '@/components/ui/KitPage'
 import { KitButton } from '@/components/ui/PaymentKit'
@@ -14,7 +14,8 @@ import { creatorBuilderPath, creatorPreviewPath, creatorProductSalesPath } from 
 import { ProductArt } from './components/CreatorBits'
 import { NewProductModal } from './components/NewProductModal'
 import { PRODUCTS, productTotals, type ProductKind } from './data'
-import { useOpenStorefront } from './previewTab'
+import { CopyLinkRow } from './components/ProductLink'
+import { publicPageUrl, useOpenStorefront } from './previewTab'
 
 type Card = {
   id: string
@@ -27,6 +28,8 @@ type Card = {
   stats: string
   /** Courses still being built: how far along. */
   progress: number | null
+  /** The public link's last part, once the product is published. */
+  slug?: string
 }
 
 const liveCard = (product: CreatorProduct): Card => ({
@@ -37,6 +40,7 @@ const liveCard = (product: CreatorProduct): Card => ({
   status: product.status === 'PUBLISHED' ? 'Published' : product.status === 'ARCHIVED' ? 'Archived' : 'Draft',
   cover: product.cover,
   price: formatMoney(product.price, product.currency),
+  slug: product.status === 'PUBLISHED' ? product.slug : '',
   stats: `${product.salesCount} sale${product.salesCount === 1 ? '' : 's'} · ${formatMoney(product.netRevenue, product.currency)}`,
   progress: product.status === 'DRAFT' && product.completion < 100 ? product.completion : null,
 })
@@ -50,6 +54,7 @@ export default function ProductsPage() {
   const [choosing, setChoosing] = useState(false)
   const query = useCreatorProducts()
   const remove = useDeleteCreatorProduct()
+  const handle = useCreatorProfile().data?.handle
 
   const cards: Card[] = live
     ? (query.data?.products ?? []).filter(product => product.status !== 'ARCHIVED').map(liveCard)
@@ -103,6 +108,7 @@ export default function ProductsPage() {
                 <p className="text-sm font-extrabold">{card.progress !== null ? `${card.progress}% complete` : card.price}</p>
                 <p className="text-[9px] text-muted-foreground">{card.stats}</p>
               </div>
+              {handle && card.slug && <CopyLinkRow url={publicPageUrl(handle, card.slug)}/>}
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => navigate(creatorProductSalesPath(card.id))} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary text-[11px] font-extrabold text-white hover:bg-black">
                   <BarChart3 size={13}/>View sales

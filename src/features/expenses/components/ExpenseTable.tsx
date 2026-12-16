@@ -62,7 +62,7 @@ export function ExpenseTable({ page }: { page: ExpensesModel }) {
       minWidthClassName="min-w-[760px]"
       className={cn(kitTableClass, '[&_tbody_tr]:static')}
       getRowId={row => row.id}
-      emptyState={<KitEmpty icon={<CreditCard size={18}/>} title="Nothing found" note="Log spend with Record spend, or try other filters." className="py-4"/>}
+      emptyState={<KitEmpty icon={<CreditCard size={18}/>} title={filters.active || filters.searchInput || filters.dateRange ? 'Nothing matches' : 'No expenses yet'} note={filters.active || filters.searchInput || filters.dateRange ? 'Try other dates, another name or fewer filters.' : 'Use Add expense to record your first one.'} className="py-4"/>}
       mobileListClassName="divide-y divide-border/70"
       renderMobileCard={row => <div className="p-4 text-xs">
         <button type="button" onClick={() => view(row)} className="flex w-full items-start justify-between gap-3 text-left">

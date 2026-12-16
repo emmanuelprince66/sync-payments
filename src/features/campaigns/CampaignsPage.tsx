@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { usePermissions } from '@/hooks/usePermissions'
 import { paths } from '@/routes/paths'
 import { CustomerPicker } from './components/CustomerPicker'
+import { isReloading } from '@/lib/query-state'
 
 type CampaignTab = 'campaigns' | 'groups' | 'usage' | 'settings'
 
@@ -99,7 +100,7 @@ function UsagePanel() {
         ['Credits used', credits(usage.data.creditsUsed)],
       ].map(([label, value]) => <div key={label} className="rounded-xl border border-border bg-white p-4"><p className="text-lg font-extrabold">{value}</p><p className="mt-1 text-[10px] text-muted-foreground">{label}</p></div>)}
     </div>}
-    {usage.isLoading ? <Skeleton className="h-48 rounded-xl"/>
+    {isReloading(usage) ? <Skeleton className="h-48 rounded-xl"/>
       : usage.isError ? <div role="alert" className="rounded-xl bg-[#FFF0F0] p-4 text-xs font-bold text-[#C72D34]">Could not load credit usage.</div>
         : usage.data?.rows.length ? <div className="overflow-x-auto rounded-xl border border-border bg-white">
           <table className="w-full min-w-[700px] text-left text-xs">

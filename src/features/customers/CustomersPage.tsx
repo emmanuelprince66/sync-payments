@@ -48,7 +48,7 @@ export default function CustomersPage() {
         <Select aria-label="Filter by status" options={page.statusOptions} value={page.status || 'all'} onValueChange={page.setStatus} className="w-full sm:w-[180px]" boxClassName="h-10 border-border px-3 text-xs font-bold text-foreground"/>
       </div>
       <div className={cn('transition-opacity', page.isFetching && 'opacity-60')}>
-        <CustomersTable customers={page.customers} invoiceFigures={page.invoiceFigures} loading={page.isLoading} emptyState={emptyState} onOpen={page.openCustomer} onEdit={page.can.edit ? page.openEdit : undefined} onDelete={page.can.delete ? page.askDelete : undefined}/>
+        <CustomersTable customers={page.customers} invoiceFigures={page.invoiceFigures} loading={page.rowsLoading} emptyState={emptyState} onOpen={page.openCustomer} onEdit={page.can.edit ? page.openEdit : undefined} onDelete={page.can.delete ? page.askDelete : undefined}/>
       </div>
       {!page.isLoading && page.customers.length > 0 && <Pagination currentPage={page.page} totalPages={page.totalPages} onPageChange={page.setPage} pageSize={page.pageSize} onPageSizeChange={page.setPageSize}/>}
     </section>

@@ -7,6 +7,7 @@ import { useDisclosure } from '@/hooks/useDisclosure'
 import { useFormatMoney } from '@/hooks/useFormatMoney'
 import { exportTransactionsCsv } from '../format'
 import { useTransactionDetails } from './useTransactionDetails'
+import { isReloading } from '@/lib/query-state'
 
 export const TRANSACTION_FILTERS: readonly { value: TransactionFilter; label: string }[] = [
   { value: 'ALL', label: 'All' },
@@ -51,9 +52,11 @@ export function useTransactionsPage() {
   }
 
   return {
-    loading: banks.loading || (account.isLoading && !data),
+    loading: banks.loading || isReloading(account),
+    /** The figures follow the dates and filters, not the page number, so turning a page leaves them alone. */
+    statsLoading: banks.loading || (isReloading(account) && page === 1),
     noAccount: !banks.loading && !banks.selectedBankId && !data,
-    refreshing: account.isFetching && Boolean(data),
+    refreshing: account.isFetching && !isReloading(account),
     accountLabel: banks.selectedBank?.account_name || data?.wallet?.accountName || 'Main account',
     stats: {
       inflow: money(data?.inflow ?? 0),

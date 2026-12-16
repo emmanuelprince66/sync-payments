@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { usePendingBnpl, type BnplStageFilter } from '@/api/bnpl'
 import { useDateRangeFilter } from '@/hooks/useDateRangeFilter'
 import { useFormatMoney } from '@/hooks/useFormatMoney'
+import { isReloading } from '@/lib/query-state'
 
 export const BNPL_STAGE_TABS: readonly { value: BnplStageFilter; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -56,9 +57,9 @@ export function usePendingBnplPanel() {
     dateRange: dates.range,
     setDateRange: dates.setRange,
     orders: query.data?.results ?? [],
-    isLoading: query.isLoading,
+    isLoading: isReloading(query),
     isError: query.isError,
-    isFetching: query.isFetching && !query.isLoading,
+    isFetching: query.isFetching && !isReloading(query),
     retry: () => { void query.refetch() },
     page,
     pages: query.data?.pages ?? 1,

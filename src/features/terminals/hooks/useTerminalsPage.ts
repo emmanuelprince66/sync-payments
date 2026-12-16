@@ -8,6 +8,7 @@ import { useDisclosure } from '@/hooks/useDisclosure'
 import { useFormatMoney } from '@/hooks/useFormatMoney'
 import { isoDay } from '@/lib/format'
 import { PAY_CARD_PRINT_ID } from '../constants'
+import { isReloading } from '@/lib/query-state'
 
 /** Figures for the stat cards and terminal cards are read from the latest payments. */
 const STATS_LIMIT = 100
@@ -104,7 +105,7 @@ export function useTerminalsPage() {
     selectTerminal: (id: string) => { setTerminal(current => (current === id ? '' : id)); setPage(1) },
     payments: {
       rows: list.data?.rows ?? [],
-      loading: list.isLoading && !list.data,
+      loading: isReloading(list),
       searchInput,
       setSearch: (value: string) => { setSearchInput(value); setPage(1) },
       status,

@@ -1,4 +1,4 @@
-import { CheckCircle2 } from 'lucide-react'
+import { CheckCircle2, Clock3 } from 'lucide-react'
 import { KitPage, KitPageHeader } from '@/components/ui/KitPage'
 import { cn } from '@/lib/cn'
 import { KycPromptModal } from '@/features/accounts/components/KycPromptModal'
@@ -19,6 +19,7 @@ export default function PaymentsPage() {
       </div>}
     />
     {page.flow.submittedForApproval && <div className="flex items-center gap-3 rounded-lg border border-secondary/25 bg-accent p-4"><CheckCircle2 size={17} className="shrink-0 text-brand"/><div><p className="text-xs font-extrabold">Payment submitted for approval</p><p className="mt-1 text-[9px] text-muted-foreground">Funds remain in the account until an approver releases the request.</p></div></div>}
+    {page.flow.processing && <div role="status" className="flex items-center gap-3 rounded-lg border border-[#1367D8]/20 bg-[#E8F2FF] p-4"><Clock3 size={17} className="shrink-0 text-[#1367D8]"/><div><p className="text-xs font-extrabold">Payment is processing</p><p className="mt-1 text-[9px] text-muted-foreground">The bank is completing it. Please don’t send it again: Transactions will show when it’s done.</p></div></div>}
     {page.tab === 'Transfer' && <TransferTab flow={page.flow}/>}
     {page.tab === 'Bulk payments' && <BulkTab/>}
     {page.tab === 'Beneficiaries' && <BeneficiariesTab rows={page.beneficiaries.rows} loading={page.beneficiaries.loading} onAdd={page.beneficiaries.addNew} onPay={page.beneficiaries.payAgain}/>}

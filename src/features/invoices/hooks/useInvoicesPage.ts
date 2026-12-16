@@ -11,6 +11,7 @@ import { useDebounce } from '@/hooks/useDebounce'
 import { downloadCsv } from '@/lib/csv'
 import { paths } from '@/routes/paths'
 import { INVOICE_STATUS_FILTERS } from '../constants'
+import { isReloading } from '@/lib/query-state'
 
 /** Invoices: summary cards and chart (analytics endpoint), server-side search, status, dates and pages. */
 export function useInvoicesPage() {
@@ -34,8 +35,8 @@ export function useInvoicesPage() {
     rows: invoices.data?.invoices ?? [],
     summary: analytics.data,
     analyticsLoading: analytics.isLoading,
-    isLoading: invoices.isLoading,
-    isFetching: invoices.isFetching && !invoices.isLoading,
+    isLoading: isReloading(invoices),
+    isFetching: invoices.isFetching && !isReloading(invoices),
     forbidden: isInvoiceForbidden(error),
     error: error ? invoiceErrorMessage(error, "Couldn't load invoices.") : '',
     retry: () => { void invoices.refetch(); void analytics.refetch() },

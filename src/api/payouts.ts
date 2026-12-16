@@ -2,6 +2,7 @@ import { eachDayOfInterval } from 'date-fns'
 import { useMemo } from 'react'
 import { isoDay } from '@/lib/format'
 import { useBusinessBanks, useWalletAccount } from './transactions'
+import { isReloading } from '@/lib/query-state'
 
 /**
  * Payouts are money leaving the wallet, so activity reads the DEBIT side of
@@ -29,5 +30,5 @@ export const usePayoutActivity = (from: Date, to: Date) => {
     }))
   }, [startDate, endDate, rows])
 
-  return { rows, chart, balance: wallet.data?.wallet?.balance ?? 0, isLoading: loading || wallet.isLoading, isError: wallet.isError, hasBank: Boolean(selectedBankId) }
+  return { rows, chart, balance: wallet.data?.wallet?.balance ?? 0, isLoading: loading || isReloading(wallet), isError: wallet.isError, hasBank: Boolean(selectedBankId) }
 }

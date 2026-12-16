@@ -52,7 +52,7 @@ export function BranchTransactions({ branches, branchNames, dateRange, onDateRan
   const columns = useMemo(() => [
     column.display({ id: 'sender', header: 'Sender / customer', cell: ({ row }) => <Sender row={row.original}/>, meta: { headerClassName: `${head} px-5`, cellClassName: 'px-5' } }),
     column.display({ id: 'branch', header: 'Branch', cell: ({ row }) => <p className="font-extrabold text-foreground/80">{branchNames[row.original.bankId]}</p>, meta: { headerClassName: head } }),
-    column.display({ id: 'source', header: 'Payment source', cell: ({ row }) => <><p className="font-bold text-foreground/75">{row.original.channel}</p><p className="mt-0.5 font-mono text-[9px] text-muted-foreground">{row.original.reference}</p></>, meta: { headerClassName: head } }),
+    column.display({ id: 'source', header: 'Payment method', cell: ({ row }) => <p className="font-bold text-foreground/75">{row.original.channel}</p>, meta: { headerClassName: head } }),
     column.accessor('createdAt', { header: 'Date', cell: info => <p className="font-bold text-foreground/75">{formatActivityDate(info.getValue())}</p>, meta: { headerClassName: head } }),
     column.accessor('status', { header: 'Status', cell: info => <StatusPill value={info.getValue()}/>, meta: { headerClassName: head } }),
     column.display({ id: 'amount', header: 'Amount', cell: ({ row }) => <Amount row={row.original}/>, meta: { headerClassName: `${head} text-right`, cellClassName: 'text-right' } }),
@@ -62,7 +62,7 @@ export function BranchTransactions({ branches, branchNames, dateRange, onDateRan
   return <section className="overflow-hidden rounded-xl border border-border bg-white">
     {/* Heading far left, branch select far right on every width; on phones the date range takes its own row. */}
     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border p-4 sm:flex-nowrap sm:items-center">
-      <div className="min-w-0 flex-1"><h2 className="text-sm font-extrabold">Branch transactions</h2><p className="mt-1 text-[10px] text-muted-foreground">Every sender, source channel, terminal, and branch in one ledger.</p></div>
+      <div className="min-w-0 flex-1"><h2 className="text-sm font-extrabold">Branch transactions</h2><p className="mt-1 text-[10px] text-muted-foreground">Every sender, payment method, terminal, and branch in one ledger.</p></div>
       <DateRangeFilter value={dateRange} onChange={onDateRange} placeholder="All dates" className="order-last w-full sm:order-none sm:w-auto"/>
       <Select aria-label="Filter by branch" options={[{ value: ALL, label: 'All branches' }, ...branches.map(branch => ({ value: branch.id, label: branch.name }))]} value={activeId ?? ALL} onValueChange={next => onChangeBranch(next === ALL ? null : next)} className="w-[140px] shrink-0 sm:w-[170px]" boxClassName="h-10 border-border px-3 text-xs font-bold text-foreground"/>
     </div>

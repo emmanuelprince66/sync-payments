@@ -86,14 +86,15 @@ export const fromProfile = (profile: CreatorProfile): Partial<AuthorProfile> => 
   payCharges: profile.payTransactionCharges,
 })
 
-/** The profile fields that changed since it was loaded (null when nothing did). */
+/** The profile fields that changed since it was loaded (null when nothing did). A new profile skips what is still empty. */
 export const profilePatch = (author: AuthorProfile, handle: string, saved: CreatorProfile | undefined): Record<string, unknown> | null => {
   const patch: Record<string, unknown> = {}
-  if (!saved || author.name.trim() !== saved.displayName) patch.display_name = author.name.trim()
-  if (!saved || author.role.trim() !== saved.tagline) patch.tagline = author.role.trim()
-  if (!saved || author.bio.trim() !== saved.bio) patch.bio = author.bio.trim()
+  const text = (key: string, value: string, before: string | undefined) => { if (value.trim() !== (before ?? '')) patch[key] = value.trim() }
+  text('display_name', author.name, saved?.displayName)
+  text('tagline', author.role, saved?.tagline)
+  text('bio', author.bio, saved?.bio)
   if (!saved || author.payCharges !== saved.payTransactionCharges) patch.pay_transaction_charges = author.payCharges
-  if (handle && (!saved || handle !== saved.handle)) patch.handle = handle
+  if (handle && handle !== saved?.handle) patch.handle = handle
   if (author.pendingImage) patch.avatar = author.pendingImage
   return Object.keys(patch).length ? patch : null
 }

@@ -7,7 +7,8 @@ import { KitEmpty, kitTableClass, stretchedButton } from '@/components/ui/KitExt
 import { StatusPill } from '@/components/ui/PaymentKit'
 import { useFormatMoney } from '@/hooks/useFormatMoney'
 import { cn } from '@/lib/cn'
-import { trxChannel, trxCustomer, trxDay, trxInitials, trxShortId, trxStatus, trxTime } from '../format'
+import { paymentMethodLabel } from '@/lib/payment-method'
+import { trxCustomer, trxDay, trxInitials, trxShortId, trxStatus, trxTime } from '../format'
 
 const column = createColumnHelper<WalletTrx>()
 
@@ -41,12 +42,12 @@ export function TransactionTable({ rows, loading, accountLabel, onSelect, emptyN
     column.display({
       id: 'branch',
       header: 'Branch',
-      cell: ({ row: { original: trx } }) => <><p className="max-w-[160px] truncate font-extrabold text-foreground/80">{accountLabel}</p><p className="mt-0.5 text-[9px] text-muted-foreground">{trx.channel.toUpperCase() === 'TERMINAL' ? trx.description || 'Terminal' : 'Online collection'}</p></>,
+      cell: ({ row: { original: trx } }) => <><p className="max-w-[160px] truncate font-extrabold text-foreground/80">{accountLabel}</p>{trx.channel.toUpperCase() === 'TERMINAL' && <p className="mt-0.5 text-[9px] text-muted-foreground">{trx.description || 'Terminal'}</p>}</>,
     }),
     column.display({
       id: 'source',
-      header: 'Payment source',
-      cell: ({ row: { original: trx } }) => <><p className="font-bold text-foreground/75">{trxChannel(trx.channel)}</p><p className="mt-0.5 max-w-[160px] truncate font-mono text-[9px] text-muted-foreground">{trx.reference}</p></>,
+      header: 'Payment method',
+      cell: ({ row: { original: trx } }) => <p className="font-bold text-foreground/75">{paymentMethodLabel(trx.method)}</p>,
     }),
     column.display({
       id: 'date',
@@ -81,7 +82,7 @@ export function TransactionTable({ rows, loading, accountLabel, onSelect, emptyN
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent text-[9px] font-extrabold text-brand">{trxInitials(trx)}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-extrabold text-foreground">{trxCustomer(trx)}</span>
-        <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">{trxChannel(trx.channel)} · {trxDay(trx.createdAt)}, {trxTime(trx.createdAt)}</span>
+        <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">{trx.method && `${paymentMethodLabel(trx.method)} · `}{trxDay(trx.createdAt)}, {trxTime(trx.createdAt)}</span>
       </span>
       <span className="shrink-0 text-right">
         <span className="block"><Amount trx={trx}/></span>

@@ -13,10 +13,10 @@ export const permissionsFor = (subject: AccessSubject) => {
   const canApproveExpenses = can('approveExpenses')
   const canManageWallet = can('manageWallet')
   /**
-   * The backend enforces BOTH banking:manage (manage_bank_details) and expenses:transfer
-   * (can_initiate_expense_transfer) on every transfer: plain wallet and expense alike.
+   * Paying from an expense account needs only expenses:transfer (can_initiate_expense_transfer), so accountants and
+   * managers can do it. A plain wallet transfer also needs banking:manage (manage_bank_details).
    */
-  const canTransferExpenses = canManageWallet && can('expenseTransfer')
+  const canTransferExpenses = can('expenseTransfer')
   const canWalletTransfer = canManageWallet && can('transfer')
   /**
    * sink: the checklist decides the Expenses page (expenses:view); without one the link shows for any of

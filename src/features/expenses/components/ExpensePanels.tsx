@@ -1,13 +1,20 @@
-import { Check, Clock3, History, Plus, Send, Sparkles } from 'lucide-react'
+import { Check, ChevronRight, Clock3, History, Plus, Send, Sparkles } from 'lucide-react'
+import { useState } from 'react'
+import { Link } from 'react-router'
 import { KitEmpty } from '@/components/ui/KitExtras'
 import { KitButton } from '@/components/ui/PaymentKit'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { cn } from '@/lib/cn'
+import { expenseCategoryPath } from '@/routes/paths'
 import type { ExpensesModel } from '../hooks/useExpensesPage'
 
 /** The design's operating position + spend by category card. */
+const CATEGORIES_SHOWN = 6
+
 export function OperatingCard({ page }: { page: ExpensesModel }) {
   const { position } = page
+  const [showAll, setShowAll] = useState(false)
+  const categories = showAll ? page.categories : page.categories.slice(0, CATEGORIES_SHOWN)
   return <section className="grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-xl border border-border bg-white lg:grid-cols-[minmax(0,.72fr)_minmax(0,1.28fr)]">
     <div className="min-w-0 hero-gradient p-5 text-white">
       <p className="text-[9px] font-extrabold uppercase tracking-[.15em] text-white/50">Operating position · {position.month}</p>
@@ -18,18 +25,19 @@ export function OperatingCard({ page }: { page: ExpensesModel }) {
     </div>
     <div className="min-w-0 p-5">
       <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0"><h2 className="text-sm font-extrabold">Spend by category</h2><p className="mt-1 text-[9px] text-muted-foreground">Every expense requires a category</p></div>
+        <div className="min-w-0"><h2 className="text-sm font-extrabold">Spend by category</h2><p className="mt-1 text-[9px] text-muted-foreground">Open a category to see its expenses and budget</p></div>
         <KitButton variant="secondary" className="shrink-0" onClick={page.categoriesModal.open}><Plus size={12}/> Manage categories</KitButton>
       </div>
       {page.categoriesLoading
         ? <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-10"/>)}</div>
         : page.categories.length === 0
           ? <KitEmpty title="No categories yet" note="Add one to start tracking spend." className="py-6"/>
-          : <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">{page.categories.map(category => <div key={category.id || category.name} className="min-w-0 text-left">
-            <div className="flex justify-between gap-2 text-[10px]"><span className="truncate font-extrabold">{category.name}</span><span className="shrink-0 font-bold">{category.spentLabel}</span></div>
+          : <><div className="-mx-3 mt-3 grid grid-cols-[minmax(0,1fr)] gap-x-1 gap-y-1 sm:grid-cols-2">{categories.map(category => <Link key={category.id || category.name} to={expenseCategoryPath(category.id)} aria-label={`${category.name}: ${category.spentLabel} spent. See expenses and budget`} className="group min-w-0 rounded-xl p-3 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-secondary">
+            <div className="flex items-center justify-between gap-2 text-[10px]"><span className="truncate font-extrabold group-hover:text-brand">{category.name}</span><span className="flex shrink-0 items-center gap-1 font-bold">{category.spentLabel}<ChevronRight size={13} className="text-muted-foreground group-hover:text-brand"/></span></div>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full" style={{ width: `${category.percent}%`, background: category.color }}/></div>
             <p className="mt-1 text-[8px] text-muted-foreground">{category.percent}% of total spend</p>
-          </div>)}</div>}
+          </Link>)}</div>
+          {page.categories.length > CATEGORIES_SHOWN && <button type="button" onClick={() => setShowAll(value => !value)} className="mt-2 text-[10px] font-extrabold text-brand hover:underline">{showAll ? 'Show fewer' : `See all ${page.categories.length} categories`}</button>}</>}
     </div>
   </section>
 }
@@ -66,11 +74,11 @@ export function BudgetCard({ page, onManageBudgets, onOpenSettings }: { page: Ex
     <div className="mt-3 flex justify-between gap-3"><span className="text-xs font-extrabold">{budget.spent} spent</span><span className="text-right text-[10px] text-muted-foreground">{budget.limit}</span></div>
     {budget.loading
       ? <div className="mt-6 flex flex-col gap-4">{Array.from({ length: 3 }, (_, index) => <Skeleton key={index} className="h-6"/>)}</div>
-      : budget.rows.length > 0 && <div className="mt-6 flex flex-col gap-4">{budget.rows.map(row => <div key={row.id}>
-        <div className="mb-1.5 flex justify-between gap-2 text-[10px]"><span className="truncate font-bold">{row.label}</span><span className="shrink-0 text-muted-foreground">{row.amount}</span></div>
+      : budget.rows.length > 0 && <div className="mt-6 flex flex-col gap-4">{budget.rows.map(row => <Link key={row.id} to={expenseCategoryPath(row.categoryId)} className="group block rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-secondary">
+        <div className="mb-1.5 flex justify-between gap-2 text-[10px]"><span className="truncate font-bold group-hover:text-brand group-hover:underline">{row.label}</span><span className="shrink-0 text-muted-foreground">{row.amount}</span></div>
         <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className={cn('h-full rounded-full', row.over ? 'bg-[#C72D34]' : 'bg-primary')} style={{ width: `${row.percent}%` }}/></div>
         {row.over && <p className="mt-1 text-[9px] font-extrabold text-[#C72D34]">Over budget</p>}
-      </div>)}</div>}
+      </Link>)}</div>}
     <button type="button" onClick={onManageBudgets} className="mt-4 text-[10px] font-extrabold text-brand hover:underline">{budget.rows.length ? 'Manage budgets' : 'Set a budget'}</button>
     {page.spendByUser.length > 0 && <div className="mt-6 border-t border-border pt-4">
       <p className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">Spend by person</p>

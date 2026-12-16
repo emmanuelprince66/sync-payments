@@ -2,6 +2,7 @@ import { toast } from 'sonner'
 import { useReconciliation, useResolveException, useRunReconciliation } from '@/api/reconciliation'
 import { useDateRangeFilter } from '@/hooks/useDateRangeFilter'
 import { useFormatMoney } from '@/hooks/useFormatMoney'
+import { isReloading } from '@/lib/query-state'
 
 export function useReconciliationPage() {
   const money = useFormatMoney()
@@ -15,7 +16,7 @@ export function useReconciliationPage() {
     dateRange: dates.range,
     setDateRange: dates.setRange,
     data: query.data,
-    isLoading: query.isLoading,
+    isLoading: isReloading(query),
     isRunning: runMutation.isPending,
     resolvingId: resolveMutation.isPending ? resolveMutation.variables : null,
     resolve: (id: string) => resolveMutation.mutate(id, { onSuccess: () => toast.success(`${id} marked as resolved.`) }),

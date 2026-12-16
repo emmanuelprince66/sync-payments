@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn'
 import { initials } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
 import { ProductArt } from './components/CreatorBits'
+import { ProductLink } from './components/ProductLink'
 import type { ProductSale } from './data'
 import { SALES_FILTERS, useProductSales, type ProductSalesModel } from './hooks/useProductSales'
 
@@ -162,6 +163,8 @@ function LiveProductSales({ page }: { page: ProductSalesModel }) {
       </div>
       <KitButton variant="secondary" onClick={page.edit}><PenLine size={13}/>Edit product</KitButton>
     </section>
+
+    {product.status !== 'ARCHIVED' && <ProductLink url={info.url} title={product.title} published={product.status === 'PUBLISHED'} onEdit={page.edit}/>}
 
     <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3 sm:gap-4 lg:grid-cols-4">
       <StatTile label="You earned" value={info.net} note="After fees and affiliate commission" icon={TrendingUp}/>

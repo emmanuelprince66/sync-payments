@@ -23,7 +23,7 @@ export default function TransactionsPage() {
     />
 
     <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3 sm:gap-4 lg:grid-cols-4">
-      {page.loading
+      {page.statsLoading
         ? Array.from({ length: 4 }, (_, index) => <StatTileSkeleton key={index}/>)
         : <>
           <StatTile label="Available balance" value={page.stats.balance} note="In this account now" icon={Wallet}/>

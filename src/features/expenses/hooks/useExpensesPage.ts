@@ -12,6 +12,7 @@ import { useDisclosure } from '@/hooks/useDisclosure'
 import { useFormatMoney } from '@/hooks/useFormatMoney'
 import { isoDay } from '@/lib/format'
 import { paths } from '@/routes/paths'
+import { isReloading } from '@/lib/query-state'
 
 export type ExpenseDraft = { merchant: string; amount: number; note?: string }
 
@@ -81,13 +82,13 @@ export function useExpensesPage() {
   const categories = useMemo(() => {
     const rows = [...(categorySpend.data ?? [])].sort((a, b) => b.spent - a.spent)
     const total = rows.reduce((value, row) => value + row.spent, 0)
-    return rows.slice(0, 6).map((row, index) => ({ ...row, percent: total ? Math.round((row.spent / total) * 100) : 0, color: PALETTE[index % PALETTE.length], spentLabel: money(row.spent) }))
+    return rows.map((row, index) => ({ ...row, percent: total ? Math.round((row.spent / total) * 100) : 0, color: PALETTE[index % PALETTE.length], spentLabel: money(row.spent) }))
   }, [categorySpend.data, money])
 
   // spent / pct_used come with each budget from the backend.
   const budgetRows = useMemo(() => (budgets.data ?? []).slice(0, 4).map(budget => {
     const percent = Math.round(budget.pctUsed)
-    return { id: budget.id, label: budget.categoryName, amount: `${money(budget.spent)} of ${money(budget.total)}`, percent: Math.min(percent, 100), over: percent >= 100 }
+    return { id: budget.id, categoryId: budget.categoryId, label: budget.categoryName, amount: `${money(budget.spent)} of ${money(budget.total)}`, percent: Math.min(percent, 100), over: percent >= 100 }
   }), [budgets.data, money])
 
   const pendingRow = stat.awaiting.find(row => row.canApprove) ?? null
@@ -97,7 +98,7 @@ export function useExpensesPage() {
   const closeForm = () => { setFormOpen(false); setEditing(null); setDraft(null) }
 
   return {
-    loading: list.isLoading && !list.data,
+    loading: isReloading(list),
     statsLoading: (list.isLoading && !list.data) || transactions.isLoading,
     permissions,
     stats: {
