@@ -6,7 +6,7 @@ import { Logo } from '@/components/ui/Logo'
 import { Modal, ModalTitle } from '@/components/ui/Modal'
 import { cn } from '@/lib/cn'
 import { formatMoney } from '@/lib/money'
-import { safeHtml } from '@/lib/safeHtml'
+import { aboutCopy } from '@/lib/safeHtml'
 import { creatorBuilderPath, paths } from '@/routes/paths'
 import { isBuilderKind, useCreatorDrafts, type BuilderKind } from './draftStore'
 import { receivePreview } from './previewTab'
@@ -44,6 +44,7 @@ function Storefront({ kind }: { kind: BuilderKind }) {
   const freeChapter = ebook && Boolean(draft.previewName)
   const money = (amount: number) => formatMoney(amount, draft.currency).replace(/\.00$/, '')
   const price = money(draft.price)
+  const about = aboutCopy(draft.about)
   const accentStyle = { '--accent': draft.accent } as CSSProperties
   // In its own tab, go back to the builder tab; opened directly, go to the builder here.
   const keepEditing = () => {
@@ -69,15 +70,15 @@ function Storefront({ kind }: { kind: BuilderKind }) {
       {/* The creator's page, so their name leads it: the MyCliq logo is only in the footer. */}
       <b className="min-w-0 truncate text-sm">{author.name}</b>
       <div className={cn('mx-auto hidden gap-6 text-[11px] font-extrabold md:flex', muted)}>
-        <a href="#about" className="hover:text-[var(--accent)]">About the {ebook ? 'book' : 'course'}</a>
-        <a href="#learn" className="hover:text-[var(--accent)]">What you’ll learn</a>
+        {about && <a href="#about" className="hover:text-[var(--accent)]">About the {ebook ? 'book' : 'course'}</a>}
+        {points.length > 0 && <a href="#learn" className="hover:text-[var(--accent)]">What you’ll learn</a>}
         {approved.length > 0 && <a href="#reviews" className="hover:text-[var(--accent)]">Reviews</a>}
       </div>
     </nav>
 
     <main>
       {/* Phones: the cover leads, then the name, the promise and the buy button, all before any scrolling. */}
-      <section id="about" className="mx-auto grid max-w-[1120px] grid-cols-[minmax(0,1fr)] items-center gap-7 px-5 pb-12 pt-6 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:gap-10 md:py-20">
+      <section className="mx-auto grid max-w-[1120px] grid-cols-[minmax(0,1fr)] items-center gap-7 px-5 pb-12 pt-6 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:gap-10 md:py-20">
         <div className="relative mx-auto h-[270px] w-full max-w-[290px] sm:h-[420px] sm:max-w-[380px] md:order-2">
           <div aria-hidden="true" className="absolute inset-8 rounded-full bg-[var(--accent)] opacity-20 blur-3xl"/>
           {draft.images[0]
@@ -97,13 +98,21 @@ function Storefront({ kind }: { kind: BuilderKind }) {
             {draft.compareAt > draft.price && <span className={cn('text-sm line-through', muted)}>{money(draft.compareAt)}</span>}
             <span className={cn('inline-flex items-center gap-1.5 text-[10px]', muted)}><ShieldCheck size={14}/>Secure payment by MyCliq Pay</span>
           </div>
-          <div className={cn('rich-copy mt-7 text-sm leading-7', muted)} dangerouslySetInnerHTML={{ __html: safeHtml(draft.about) }}/>
           {author.name && <div className="mt-6 flex items-center gap-3">
             <AuthorPhoto src={author.image} name={author.name} className="h-11 w-11 rounded-full text-sm"/>
             <div><b className="block text-xs">{ebook ? 'Written' : 'Taught'} by {author.name}</b><small className={cn('text-[10px]', muted)}>{author.role}</small></div>
           </div>}
         </div>
       </section>
+
+      {/* The long description, full width under the hero, as on the real page. */}
+      {about && <section id="about" className={cn('scroll-mt-12 border-y', bold ? 'border-white/10 bg-[#202020]' : 'border-[#E9DDCB] bg-white')}>
+        <div className="mx-auto max-w-[1120px] px-5 py-14 md:py-20">
+          <span className={eyebrow}>About the {ebook ? 'book' : 'course'}</span>
+          {!about.hasLead && <h2 className={cn('mt-3 text-3xl leading-tight', heading)}>What it’s all about.</h2>}
+          <div style={{ '--lead': bold ? '#FFFFFF' : '#2B2118' } as CSSProperties} className={cn(about.className, about.hasLead ? 'mt-3' : 'mt-8', ' text-base leading-7', muted)} dangerouslySetInnerHTML={{ __html: about.html }}/>
+        </div>
+      </section>}
 
       {ebook && draft.images.length > 1 && <section className="mx-auto max-w-[1120px] px-5 py-12">
         <span className={eyebrow}>A closer look</span>

@@ -22,3 +22,16 @@ export function safeHtml(html: string): string {
   }
   return Array.from(doc.body.firstChild?.childNodes ?? []).map(clean).join('')
 }
+
+/**
+ * A product's long description, ready for the "About" section: empty lines from the editor are dropped, a short
+ * first paragraph becomes the headline, and long copy is set in two columns on wide screens.
+ */
+export function aboutCopy(source: string): { html: string; className: string; hasLead: boolean } | null {
+  const html = safeHtml(source).replace(/<(p|div)>(?:\s|&nbsp;|<br>)*<\/\1>/g, '')
+  const text = html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').trim()
+  if (!text) return null
+  const first = /^<p>(.*?)<\/p>(.+)/s.exec(html)
+  const lead = first ? first[1].replace(/<[^>]+>/g, '').length <= 160 : false
+  return { html, hasLead: lead, className: `rich-copy about-copy${lead ? ' has-lead' : ''}${text.length > 600 ? ' in-columns' : ''}` }
+}
