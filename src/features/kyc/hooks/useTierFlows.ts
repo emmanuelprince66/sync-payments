@@ -63,8 +63,10 @@ export function useCorporateFlow(kyc: Kyc) {
   const [justSubmitted, setJustSubmitted] = useState<number[]>([])
   const [chosenTier, setChosenTier] = useState<CorporateTier | null>(null)
   // Tier 2 counts only once approved: a filing under review must not read as verified.
-  const completedTiers = merge(verification.corporateCompletedTiers, corporateReview.isApproved ? [2] : [], justSubmitted.filter(tier => tier !== 2))
-  const currentTier: CorporateTier = chosenTier ?? (verification.corporateCompletedTiers.includes(1) ? 2 : 1)
+  // Documents that were sent back undo Tier 2, whatever tier the account still reports; filing them at all means Tier 1 is on file.
+  const onFile = merge(verification.corporateCompletedTiers.filter(tier => tier !== 2 || !corporateReview.isRejected), corporateReview.hasSubmitted ? [1] : [])
+  const completedTiers = merge(onFile, corporateReview.isApproved ? [2] : [], justSubmitted.filter(tier => tier !== 2))
+  const currentTier: CorporateTier = chosenTier ?? (onFile.includes(1) ? 2 : 1)
   const awaitingReview = corporateReview.isPending
   const resuming = justSubmitted.length === 0 && completedTiers.length > 0
   const canAccessTier = (tier: number) => tier === 1 || completedTiers.includes(tier - 1)
@@ -86,7 +88,8 @@ export function useCorporateFlow(kyc: Kyc) {
       setJustSubmitted(prev => (prev.includes(tier) ? prev : [...prev, tier]))
       if (tier < 2) setChosenTier((tier + 1) as CorporateTier)
     },
-    notice: completedTiers.length === 0 ? null : {
+    // Sent back: the panel says so itself.
+    notice: completedTiers.length === 0 || corporateReview.isRejected ? null : {
       tone: awaitingReview ? 'info' as const : 'success' as const,
       title: awaitingReview
         ? 'Documents submitted — under review'

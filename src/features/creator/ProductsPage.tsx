@@ -1,4 +1,4 @@
-import { ArrowRight, BarChart3, Globe, PenLine, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowRight, BarChart3, Globe, MessageSquareText, PenLine, Sparkles, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -28,6 +28,8 @@ type Card = {
   stats: string
   /** Courses still being built: how far along. */
   progress: number | null
+  /** Reviews waiting for approval. */
+  pendingReviews?: number
   /** The public link's last part, once the product is published. */
   slug?: string
 }
@@ -40,6 +42,7 @@ const liveCard = (product: CreatorProduct): Card => ({
   status: product.status === 'PUBLISHED' ? 'Published' : product.status === 'ARCHIVED' ? 'Archived' : 'Draft',
   cover: product.cover,
   price: formatMoney(product.price, product.currency),
+  pendingReviews: product.pendingReviews,
   slug: product.status === 'PUBLISHED' ? product.slug : '',
   stats: `${product.salesCount} sale${product.salesCount === 1 ? '' : 's'} · ${formatMoney(product.netRevenue, product.currency)}`,
   progress: product.status === 'DRAFT' && product.completion < 100 ? product.completion : null,
@@ -108,6 +111,7 @@ export default function ProductsPage() {
                 <p className="text-sm font-extrabold">{card.progress !== null ? `${card.progress}% complete` : card.price}</p>
                 <p className="text-[9px] text-muted-foreground">{card.stats}</p>
               </div>
+              {Boolean(card.pendingReviews) && <button type="button" onClick={() => navigate(`${creatorProductSalesPath(card.id)}#reviews`)} className="mt-3 inline-flex items-center gap-1.5 self-start rounded-full bg-[#FFF3DF] px-2.5 py-1 text-[10px] font-extrabold text-[#9A5B00] hover:bg-[#FFE8C2]"><MessageSquareText size={12}/>{card.pendingReviews} review{card.pendingReviews === 1 ? '' : 's'} waiting</button>}
               {handle && card.slug && <CopyLinkRow url={publicPageUrl(handle, card.slug)}/>}
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => navigate(creatorProductSalesPath(card.id))} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary text-[11px] font-extrabold text-white hover:bg-black">

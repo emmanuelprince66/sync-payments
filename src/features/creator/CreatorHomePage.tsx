@@ -7,6 +7,7 @@ import { cn } from '@/lib/cn'
 import { formatMoney } from '@/lib/money'
 import { creatorBuilderPath, paths } from '@/routes/paths'
 import { CreatorHero, heroPrimary, heroSecondary, ProductArt } from './components/CreatorBits'
+import { PayoutAccountNotice } from './components/Payouts'
 import { AUDIENCE_GROWTH, CREATOR_STATS, INSIGHT, PRODUCTS, type ProductKind } from './data'
 import { useOpenStorefront } from './previewTab'
 
@@ -75,6 +76,8 @@ export default function CreatorHomePage() {
   return <KitPage>
     <KitPageHeader title="Creator home" subtitle="Build, sell, and grow from one joyful workspace."
       actions={<button type="button" onClick={() => openStorefront()} className="inline-flex items-center gap-2 self-start rounded-lg border border-border bg-white px-3.5 py-2 text-[11px] font-extrabold hover:bg-muted md:self-auto">View storefront <Globe size={13}/></button>}/>
+
+    <PayoutAccountNotice/>
 
     <CreatorHero
       chip="Creator studio"

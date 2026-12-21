@@ -10,6 +10,8 @@ import { initials } from '@/lib/format'
 import { formatMoney } from '@/lib/money'
 import { ProductArt } from './components/CreatorBits'
 import { ProductLink } from './components/ProductLink'
+import { PayoutAccountNotice, ProductPayouts } from './components/Payouts'
+import { ProductReviews } from './components/ProductReviews'
 import type { ProductSale } from './data'
 import { SALES_FILTERS, useProductSales, type ProductSalesModel } from './hooks/useProductSales'
 
@@ -164,6 +166,8 @@ function LiveProductSales({ page }: { page: ProductSalesModel }) {
       <KitButton variant="secondary" onClick={page.edit}><PenLine size={13}/>Edit product</KitButton>
     </section>
 
+    <PayoutAccountNotice/>
+
     {product.status !== 'ARCHIVED' && <ProductLink url={info.url} title={product.title} published={product.status === 'PUBLISHED'} onEdit={page.edit}/>}
 
     <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3 sm:gap-4 lg:grid-cols-4">
@@ -172,6 +176,8 @@ function LiveProductSales({ page }: { page: ProductSalesModel }) {
       <StatTile label="Page visitors" value={(info.kpis?.visitors ?? 0).toLocaleString()} note={`${(info.kpis?.clickedBuy ?? 0).toLocaleString()} clicked buy`} icon={Users} tone="amber"/>
       <StatTile label="Conversion" value={`${(info.kpis?.conversion ?? 0).toFixed(1)}%`} note={`${(info.kpis?.interested ?? 0).toLocaleString()} showed interest`} icon={BadgePercent}/>
     </div>
+
+    <ProductPayouts productId={product.id}/>
 
     <section className="overflow-hidden rounded-2xl border border-border bg-white">
       <div className="flex flex-col gap-3 border-b border-border p-4 md:flex-row md:items-center">
@@ -195,6 +201,8 @@ function LiveProductSales({ page }: { page: ProductSalesModel }) {
         <KitButton variant="secondary" disabled={page.buyerPage >= pages} onClick={() => page.setBuyerPage(page.buyerPage + 1)}>Next</KitButton>
       </div>}
     </section>
+
+    <ProductReviews productId={product.id} collecting={product.collectTestimonials} onEdit={page.edit}/>
   </KitPage>
 }
 

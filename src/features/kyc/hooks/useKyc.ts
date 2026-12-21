@@ -291,7 +291,7 @@ export const useKyc = () => {
     corporateForm.clearErrors()
 
     // Only re-check Tier 1 while it is outstanding: after a reload its fields are empty and not on screen.
-    const tier1OnFile = verification.corporateCompletedTiers.includes(1)
+    const tier1OnFile = verification.corporateCompletedTiers.includes(1) || corporateReview.hasSubmitted
     const valid = tier === 1
       ? validateCorporateTier1(values)
       : tier1OnFile

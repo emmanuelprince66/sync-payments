@@ -1,7 +1,10 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, apiRequest } from '@/lib/api-client'
 import { useCurrentBusinessId } from './business'
-import { apiFormRequest, asRecord, isLive, listFrom, num, str } from './http'
+import { queryKeys } from './query-keys'
+import { useBusinessBanks } from './transactions'
+import { walletSummaryOptions } from './wallet'
+import { apiFormRequest, asRecord, at, isLive, listFrom, num, str } from './http'
 
 /**
  * Creator Studio (Create & sell), base `creator/`. Every authenticated call is keyed on the business.
@@ -64,7 +67,12 @@ export type CreatorProduct = {
   salesCount: number
   netRevenue: number
   completion: number
+  /** Reviews waiting for the creator to approve or hide. */
+  pendingReviews: number
 }
+
+/** One order of a product, as far as payouts go. `settled` is null when the backend doesn't say. */
+export type CreatorOrder = { id: string; reference: string; paid: boolean; bnpl: boolean; settled: boolean | null; net: number | null; currency: string }
 
 export type Testimonial = { id: string; name: string; rating: number; comment: string; status: TestimonialStatus; createdAt: string }
 
@@ -170,6 +178,21 @@ export const mapProduct = (value: unknown): CreatorProduct => {
     salesCount: num(row.sales_count),
     netRevenue: money(row.net_revenue_total),
     completion: num(row.completion_percentage),
+    pendingReviews: num(row.pending_testimonials_count),
+  }
+}
+
+const mapOrder = (value: unknown): CreatorOrder => {
+  const row = asRecord(value)
+  const net = row.net_amount
+  return {
+    id: str(row.id),
+    reference: str(row.reference),
+    paid: str(row.status).toUpperCase() === 'PAID',
+    bnpl: str(row.payment_method).toUpperCase() === 'BNPL',
+    settled: typeof row.wallet_settled === 'boolean' ? row.wallet_settled : null,
+    net: net === undefined || net === null ? null : money(net),
+    currency: str(row.currency) || 'NGN',
   }
 }
 
@@ -316,6 +339,24 @@ export const creatorApi = {
   updateModule: async (productId: string, moduleId: string, patch: Partial<{ title: string; external_url: string; position: number }>) => mapModule(body(await apiRequest<unknown>(`${root}products/${productId}/modules/${moduleId}/`, { method: 'PATCH', body: patch }))),
   removeModule: (productId: string, moduleId: string) => apiRequest<unknown>(`${root}products/${productId}/modules/${moduleId}/`, { method: 'DELETE' }),
 
+  /** Every order of a product (all pages, up to 20). */
+  orders: async (productId: string) => {
+    const orders: CreatorOrder[] = []
+    for (let page = 1; page <= 20; page += 1) {
+      const response = await apiRequest<unknown>(`${root}products/${productId}/orders/${page > 1 ? `?page=${page}` : ''}`)
+      const data = body(response)
+      const rows = listFrom(data, ['orders.results', 'orders', 'results', 'data'])
+      orders.push(...rows.map(mapOrder))
+      if (!rows.length || !at(data, 'orders.links.next')) break
+    }
+    return orders
+  },
+  /** Pays sales that never reached the main account into it. The backend skips the ones already paid in. */
+  reconcilePayouts: async (productId: string) => {
+    const data = asRecord(body(await apiRequest<unknown>(`${root}products/${productId}/reconcile-payouts/`, { method: 'POST' })))
+    return { settled: num(data.settled_count), unsettled: num(data.unsettled_count) }
+  },
+
   testimonials: async (productId: string) => listFrom(body(await apiRequest<unknown>(`${root}products/${productId}/testimonials/`)), ['results', 'data', 'testimonials']).map(mapTestimonial),
   setTestimonial: async (productId: string, testimonialId: string, status: 'APPROVED' | 'HIDDEN') => mapTestimonial(body(await apiRequest<unknown>(`${root}products/${productId}/testimonials/${testimonialId}/`, { method: 'PATCH', body: { status } }))),
 
@@ -354,6 +395,7 @@ export const creatorKeys = {
   products: (businessId: string | null, filters: object) => ['creator', 'products', businessId, filters] as const,
   product: (productId: string | null) => ['creator', 'product', productId] as const,
   testimonials: (productId: string | null) => ['creator', 'testimonials', productId] as const,
+  orders: (productId: string | null) => ['creator', 'orders', productId] as const,
   dashboard: (businessId: string | null) => ['creator', 'dashboard', businessId] as const,
   audience: (businessId: string | null, filters: object) => ['creator', 'audience', businessId, filters] as const,
   marketplace: (filters: object) => ['creator', 'marketplace', filters] as const,
@@ -381,6 +423,35 @@ export const useCreatorProduct = (productId: string | null) =>
 
 export const useProductTestimonials = (productId: string | null) =>
   useQuery({ queryKey: creatorKeys.testimonials(productId), queryFn: () => creatorApi.testimonials(productId as string), enabled: isCreatorLive() && Boolean(productId) })
+
+export const useCreatorOrders = (productId: string | null) =>
+  useQuery({ queryKey: creatorKeys.orders(productId), queryFn: () => creatorApi.orders(productId as string), enabled: isCreatorLive() && Boolean(productId) })
+
+export const useReconcilePayouts = (productId: string) => {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => creatorApi.reconcilePayouts(productId),
+    // Also after an error: without a reply, the money may still have moved.
+    onSettled: () => Promise.all([client.invalidateQueries({ queryKey: creatorKeys.orders(productId) }), client.invalidateQueries({ queryKey: queryKeys.wallet })]),
+  })
+}
+
+/** `active` is null while unknown (still loading, or the account couldn't be read). */
+export type PayoutAccount = { id: string; number: string; active: boolean | null; rejected: boolean }
+
+/** Creator sales are paid into the business's main account: neither a sub-account nor the expense one. */
+export const usePayoutAccount = (): PayoutAccount => {
+  const { banks } = useBusinessBanks()
+  const main = banks.find(bank => bank.is_sub !== true && !bank.isExpenses)
+  const { data } = useQuery({ ...walletSummaryOptions(main?.id ?? ''), enabled: isCreatorLive() && Boolean(main) })
+  const active = at(data, 'results.wallet_details.is_active')
+  return {
+    id: main?.id ?? '',
+    number: main?.account_number ?? '',
+    active: typeof active === 'boolean' ? active : null,
+    rejected: str(at(data, 'results.verification_status')).toUpperCase() === 'REJECTED',
+  }
+}
 
 export const useCreatorDashboard = () => {
   const { businessId, enabled } = useLiveBusiness()
@@ -441,7 +512,11 @@ export const useSetTestimonial = (productId: string | null) => {
   const client = useQueryClient()
   return useMutation({
     mutationFn: ({ id, status }: { id: string; status: 'APPROVED' | 'HIDDEN' }) => creatorApi.setTestimonial(productId as string, id, status),
-    onSuccess: () => client.invalidateQueries({ queryKey: creatorKeys.testimonials(productId) }),
+    // The products list shows how many are waiting.
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['creator', 'products'] })
+      return client.invalidateQueries({ queryKey: creatorKeys.testimonials(productId) })
+    },
   })
 }
 
